@@ -37,6 +37,7 @@ import { API_BASE_URL } from '../config';
 import { RootStackParamList } from '../navigation/types';
 import { userService } from '../services/userService';
 import { useAuthStore } from '../store/authStore';
+import { decodeFileName } from '../utils/fileUtils';
 import { colors } from '../theme/colors';
 
 const isConsentMissingError = (err: any) => {
@@ -109,7 +110,7 @@ export const DashboardScreen = () => {
 
       const mappedFiles = list.map((file: any) => ({
         id: file.id,
-        name: file.file_name || file.clientName || 'Unknown',
+        name: decodeFileName(file.file_name) || file.clientName || 'Unknown',
         uri: file.report_url || file.filePath,
         // Original file via download endpoint (same as web app)
         originalUri: file.id
