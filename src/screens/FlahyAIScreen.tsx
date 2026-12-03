@@ -7,7 +7,6 @@ import {
   Alert,
   FlatList,
   Image,
-  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -465,7 +464,6 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
 
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const flatListRef = useRef<FlatList>(null);
   const contentHeightRef = useRef(0);
   const layoutHeightRef = useRef(0);
@@ -525,21 +523,6 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
       setTimeout(() => scrollToBottom(true), 150);
     }
   }, [messages.length]);
-
-  // Android: track keyboard height manually
-  useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const showSub = Keyboard.addListener('keyboardDidShow', e => {
-      setKeyboardHeight(e.endCoordinates.height + 25);
-    });
-    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
-      setKeyboardHeight(0);
-    });
-    return () => {
-      showSub.remove();
-      hideSub.remove();
-    };
-  }, []);
 
   // Initialize thread + load report on mount
   useEffect(() => {
@@ -867,10 +850,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
   // Show loading while checking consent
   if (hasAIConsent === null) {
     return (
-      <ScreenWrapper
-        className="flex-1 bg-background"
-        edges={Platform.OS === 'android' ? ['top'] : ['top', 'bottom']}
-      >
+      <ScreenWrapper className="flex-1 bg-background" edges={['top', 'bottom']}>
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         >
@@ -881,10 +861,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
   }
 
   return (
-    <ScreenWrapper
-      className="flex-1 bg-card"
-      edges={Platform.OS === 'android' ? ['top'] : ['top', 'bottom']}
-    >
+    <ScreenWrapper className="flex-1 bg-card" edges={['top', 'bottom']}>
       {/* AI Data Consent Modal */}
       <Modal visible={!hasAIConsent} animationType="slide" transparent={false}>
         <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -1318,12 +1295,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
 
           {/* Floating Input Area — uses style (not className) to avoid
                     NativeWind re-processing on every keystroke */}
-          <View
-            style={[
-              inputStyles.wrapper,
-              keyboardHeight > 0 && { paddingBottom: keyboardHeight },
-            ]}
-          >
+          <View style={inputStyles.wrapper}>
             {pendingAttachment && (
               <View style={inputStyles.attachmentPreviewRow}>
                 <Image
