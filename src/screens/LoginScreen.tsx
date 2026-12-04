@@ -225,8 +225,8 @@ export const LoginScreen = () => {
         country_code: data.countryCode,
         user_type: 'user',
         consent: data.termsAccepted,
-        ...(data.dob ? { date_of_birth: data.dob } : {}),
-        ...(data.gender ? { gender: data.gender.toLowerCase() } : {}),
+        date_of_birth: null,
+        gender: null,
       };
 
       // Validate Required Fields

@@ -1,7 +1,6 @@
-import { Calendar as CalendarIcon, ChevronDown, X } from 'lucide-react-native';
+import { ChevronDown, X } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import DatePicker from 'react-native-date-picker';
+import { ActivityIndicator, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import WebView from 'react-native-webview';
 import { WEB_APP_URL } from '../config';
 
@@ -12,8 +11,8 @@ interface SignupData {
     email: string;
     countryCode: string;
     phone: string;
-    dob: string;
-    gender: string;
+    dob: null;
+    gender: null;
     termsAccepted: boolean;
 }
 
@@ -30,13 +29,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
     const [email, setEmail] = useState('');
     const [countryCode, setCountryCode] = useState('+91');
     const [phone, setPhone] = useState('');
-    const [dob, setDob] = useState('');
-    const [gender, setGender] = useState('');
     const [termsAccepted, setTermsAccepted] = useState(false);
-    
-    const [date, setDate] = useState(new Date());
-    const [open, setOpen] = useState(false);
-    const [showGenderPicker, setShowGenderPicker] = useState(false);
+
     const [legalModalUrl, setLegalModalUrl] = useState<string | null>(null);
     const [legalModalTitle, setLegalModalTitle] = useState('');
 
@@ -48,8 +42,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
             email,
             countryCode,
             phone,
-            dob,
-            gender,
+            dob: null,
+            gender: null,
             termsAccepted
         });
     };
@@ -129,67 +123,6 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                             placeholderTextColor="#9CA3AF"
                         />
                     </View>
-                </View>
-
-                {/* Date of Birth */}
-                <View className="z-20">
-                    <Text className="text-text-primary font-medium mb-1.5 ml-1">Date of Birth</Text>
-                    <TouchableOpacity 
-                        onPress={() => setOpen(true)}
-                        className="bg-white border border-gray-300 rounded-xl px-4 h-12 flex-row items-center justify-between"
-                    >
-                        <Text className={dob ? "text-text-primary" : "text-[#9CA3AF]"}>{dob || "Select Date"}</Text>
-                        <CalendarIcon size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                     
-                    <DatePicker
-                        modal
-                        open={open}
-                        date={date}
-                        mode="date"
-                        maximumDate={new Date()}
-                        onConfirm={(date: Date) => {
-                            setOpen(false);
-                            setDate(date);
-                            // Format: YYYY-MM-DD using local time to avoid UTC timezone shift
-                            const year = date.getFullYear();
-                            const month = String(date.getMonth() + 1).padStart(2, '0');
-                            const day = String(date.getDate()).padStart(2, '0');
-                            setDob(`${year}-${month}-${day}`);
-                        }}
-                        onCancel={() => {
-                            setOpen(false);
-                        }}
-                    />
-                </View>
-
-                {/* Gender */}
-                <View className="z-10">
-                    <Text className="text-text-primary font-medium mb-1.5 ml-1">Gender</Text>
-                    <TouchableOpacity 
-                        onPress={() => setShowGenderPicker(!showGenderPicker)}
-                        className="bg-white border border-gray-300 rounded-xl px-4 h-12 flex-row items-center justify-between"
-                    >
-                        <Text className={gender ? "text-text-primary" : "text-[#9CA3AF]"}>{gender || "Select a Gender"}</Text>
-                        <ChevronDown size={20} color="#6B7280" />
-                    </TouchableOpacity>
-                    
-                    {showGenderPicker && (
-                         <View className="absolute top-14 left-0 right-0 bg-white border border-gray-200 rounded-xl shadow-lg z-50 overflow-hidden">
-                            {['Male', 'Female', 'Other'].map((opt) => (
-                                <TouchableOpacity 
-                                    key={opt}
-                                    className="px-4 py-3 border-b border-gray-100 last:border-0 active:bg-gray-50"
-                                    onPress={() => {
-                                        setGender(opt);
-                                        setShowGenderPicker(false);
-                                    }}
-                                >
-                                    <Text className="text-text-primary">{opt}</Text>
-                                </TouchableOpacity>
-                            ))}
-                        </View>
-                    )}
                 </View>
 
                 {/* View Terms & Privacy Policy */}
