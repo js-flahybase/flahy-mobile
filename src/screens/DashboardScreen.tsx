@@ -8,7 +8,7 @@ import {
   FileText,
   Package,
   Search,
-  ShoppingBag,
+  ShoppingCart,
   Sparkles,
   User,
   X,
@@ -19,6 +19,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  Linking,
   PermissionsAndroid,
   Platform,
   RefreshControl,
@@ -32,8 +33,7 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { CustomAlert } from '../components/CustomAlert';
 import { DataList } from '../components/DataList';
 import { ScreenWrapper } from '../components/ScreenWrapper';
-import { SupplementIntakeModal } from '../components/SupplementIntakeModal';
-import { API_BASE_URL } from '../config';
+import { API_BASE_URL, WEB_APP_URL } from '../config';
 import { RootStackParamList } from '../navigation/types';
 import { userService } from '../services/userService';
 import { useAuthStore } from '../store/authStore';
@@ -66,8 +66,6 @@ export const DashboardScreen = () => {
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [isSupplementModalVisible, setIsSupplementModalVisible] =
-    useState(false);
   const [hasReport, setHasReport] = useState(false);
   const user = useAuthStore(state => state.user);
   const setUser = useAuthStore(state => state.setUser);
@@ -565,6 +563,19 @@ export const DashboardScreen = () => {
             </TouchableOpacity>
           )} */}
 
+          {/* Order Flahy Assessment — only when the user hasn't ordered (has_order from login) */}
+          {user?.has_order === false && !hasReport && (
+            <TouchableOpacity
+              onPress={() => Linking.openURL(WEB_APP_URL)}
+              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
+            >
+              <ShoppingCart size={20} color="white" />
+              <Text className="ml-2 text-base font-semibold text-white">
+                Personalized Assessment
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* Action Grid */}
           <View
             style={{ flexDirection: 'row', gap: GRID_GAP, marginBottom: 32 }}
@@ -653,35 +664,6 @@ export const DashboardScreen = () => {
                 Camera
               </Text>
             </TouchableOpacity>
-
-            {/* Supplements (Intake Modal) — only show when user has a report */}
-            {hasReport && (
-              <TouchableOpacity
-                onPress={() => setIsSupplementModalVisible(true)}
-                style={{
-                  width: BTN_SIZE,
-                  height: BTN_SIZE,
-                  backgroundColor: colors.teal,
-                  borderRadius: 12,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ShoppingBag size={28} color="white" />
-                <Text
-                  style={{
-                    color: 'white',
-                    fontWeight: '500',
-                    fontSize: 12,
-                    marginTop: 6,
-                  }}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  Supplements
-                </Text>
-              </TouchableOpacity>
-            )}
           </View>
 
           {/* My Data Section Header in White Card Area */}
@@ -707,14 +689,6 @@ export const DashboardScreen = () => {
           </View>
         </View>
       </ScrollView>
-
-      <SupplementIntakeModal
-        visible={isSupplementModalVisible}
-        onClose={() => setIsSupplementModalVisible(false)}
-        onSubmit={({ name, dob, phone, message }) => {
-          showAlert('Success', message, 'success');
-        }}
-      />
 
       <CustomAlert
         visible={alertConfig.visible}
