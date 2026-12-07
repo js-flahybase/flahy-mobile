@@ -1,8 +1,10 @@
 import { ChevronDown, X } from 'lucide-react-native';
-import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import WebView from 'react-native-webview';
 import { WEB_APP_URL } from '../config';
+import { CountryCode, isValidPhoneNumber, validatePhoneNumberLength } from 'libphonenumber-js';
+import { COUNTRIES, DEFAULT_COUNTRY_ISO } from '../constants/countryCodes';
 
 interface SignupData {
     firstName: string;
@@ -27,14 +29,48 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
     const [middleName, setMiddleName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
-    const [countryCode, setCountryCode] = useState('+91');
+    const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY_ISO);
+    const countryCode = COUNTRIES.find(c => c.iso === countryIso)?.dialCode ?? '+91';
+    const [phoneError, setPhoneError] = useState('');
     const [phone, setPhone] = useState('');
     const [termsAccepted, setTermsAccepted] = useState(false);
 
     const [legalModalUrl, setLegalModalUrl] = useState<string | null>(null);
     const [legalModalTitle, setLegalModalTitle] = useState('');
 
+    const [countryModalVisible, setCountryModalVisible] = useState(false);
+    const [countrySearch, setCountrySearch] = useState('');
+
+    const closeCountryModal = () => {
+        setCountryModalVisible(false);
+        setCountrySearch('');
+    };
+
+    const filteredCountries = useMemo(() => {
+        const q = countrySearch.trim().toLowerCase();
+        if (!q) return COUNTRIES;
+        return COUNTRIES.filter(c => c.name.toLowerCase().includes(q) || c.dialCode.includes(q));
+    }, [countrySearch]);
+
+    const handlePhoneChange = (text: string) => {
+        const digits = text.replace(/\D/g, '');
+        // Block extra digits once the number is longer than the country allows
+        if (validatePhoneNumberLength(digits, countryIso as CountryCode) === 'TOO_LONG') return;
+        setPhone(digits);
+        setPhoneError('');
+    };
+
+    const handleSelectCountry = (iso: string) => {
+        setCountryIso(iso);
+        setPhone('');
+        setPhoneError('');
+    };
+
     const handleContinue = () => {
+        if (!isValidPhoneNumber(phone, countryIso as CountryCode)) {
+            setPhoneError('Enter a valid phone number for the selected country');
+            return;
+        }
         onSubmit({
             firstName,
             middleName,
@@ -107,21 +143,25 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                 <View className="flex-row gap-3">
                     <View className="w-1/3">
                         <Text className="text-text-primary font-medium mb-1.5 ml-1">Country Code</Text>
-                        <View className="bg-white border border-gray-300 rounded-xl px-3 h-12 flex-row items-center justify-between">
+                        <TouchableOpacity
+                            onPress={() => setCountryModalVisible(true)}
+                            className="bg-white border border-gray-300 rounded-xl px-3 h-12 flex-row items-center justify-between"
+                        >
                              <Text className="text-text-primary">{countryCode}</Text>
                              <ChevronDown size={16} color="gray" />
-                        </View>
+                        </TouchableOpacity>
                     </View>
                     <View className="flex-1">
                         <Text className="text-text-primary font-medium mb-1.5 ml-1">Phone No.</Text>
                         <TextInput
                             value={phone}
-                            onChangeText={setPhone}
+                            onChangeText={handlePhoneChange}
                             placeholder="123456789"
                             keyboardType="phone-pad"
                             className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
                             placeholderTextColor="#9CA3AF"
                         />
+                        {!!phoneError && <Text className="text-red-500 text-xs mt-1 ml-1">{phoneError}</Text>}
                     </View>
                 </View>
 
@@ -175,6 +215,41 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                      <Text className="text-text-secondary">Already have an account? <Text className="text-teal font-medium">Log in</Text></Text>
                  </TouchableOpacity> */}
             </View>
+
+            {/* Country Code Modal */}
+            <Modal visible={countryModalVisible} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeCountryModal}>
+                <View style={{ flex: 1, backgroundColor: 'white', paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 }}>
+                        <Text style={{ fontSize: 17, fontWeight: '600', color: '#1B2C3F' }}>Select Country Code</Text>
+                        <TouchableOpacity onPress={closeCountryModal} style={{ padding: 4 }}>
+                            <X size={24} color="#6C7074" />
+                        </TouchableOpacity>
+                    </View>
+                    <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+                        <TextInput
+                            value={countrySearch}
+                            onChangeText={setCountrySearch}
+                            placeholder="Search country or code"
+                            placeholderTextColor="#9CA3AF"
+                            className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
+                        />
+                    </View>
+                    <FlatList
+                        data={filteredCountries}
+                        keyExtractor={(item) => `${item.iso}-${item.dialCode}`}
+                        keyboardShouldPersistTaps="handled"
+                        renderItem={({ item }) => (
+                            <TouchableOpacity
+                                onPress={() => { handleSelectCountry(item.iso); closeCountryModal(); }}
+                                style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}
+                            >
+                                <Text style={{ color: '#1B2C3F', flex: 1 }}>{item.name}</Text>
+                                <Text style={{ color: '#6C7074' }}>{item.dialCode}</Text>
+                            </TouchableOpacity>
+                        )}
+                    />
+                </View>
+            </Modal>
 
             {/* Legal Document Modal */}
             <Modal visible={!!legalModalUrl} animationType="slide" presentationStyle="pageSheet">
