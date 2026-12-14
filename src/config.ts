@@ -15,4 +15,7 @@ export const patientApiRoutes = {
   // sample_id), this also includes reports the user uploaded themselves.
   getFlahyReports: '/api/report/user-flahy-report',
   downloadReport: '/api/report/download-report',
+  // Files the user uploaded from the Dashboard (POST /api/user/my-upload). This is
+  // the list the Dashboard shows; FlahyAI also reads it so those files reach the AI.
+  userUploads: '/api/user/my-all-upload-files',
 };

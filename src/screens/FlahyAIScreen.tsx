@@ -1,6 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { ArrowUp, Plus, Shield, X } from 'lucide-react-native';
+import { pick, types, keepLocalCopy } from '@react-native-documents/picker';
+import {
+  ArrowUp,
+  Camera,
+  FileText,
+  FolderOpen,
+  Image as ImageIcon,
+  Plus,
+  Shield,
+  X,
+} from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -259,12 +269,11 @@ function MarkdownText({ content }: { content: string }) {
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FlahyAI'>;
 
-// Cap on how many of the user's reports get silently preloaded into the
-// session on open - not "all of them" literally (a long-time user could have
-// dozens, and every one is a real upload+extraction on the backend before the
-// user has typed anything), just a sane ceiling. Matches the web client's
-// MAX_PREATTACHED_REPORTS.
-const MAX_PRELOADED_REPORTS = 20;
+function getReportFileName(reportMeta: any): string {
+  return (
+    reportMeta?.file_name || reportMeta?.clientName || `report-${reportMeta?.id}`
+  );
+}
 
 // Only used to name the uploaded file sensibly (and give the upload a
 // plausible `type`) - the backend's real extraction pipeline (not this
@@ -460,7 +469,16 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(
     null,
   );
-  const [isInitializing, setIsInitializing] = useState(false);
+
+  // Attachment sheet: 'menu' = source chooser, 'uploads' = the user's own
+  // already-uploaded files (reports + dashboard uploads) to pick from.
+  const [attachSheet, setAttachSheet] = useState<'menu' | 'uploads' | null>(
+    null,
+  );
+  const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
+  const [isLoadingUploads, setIsLoadingUploads] = useState(false);
+  const [uploadsError, setUploadsError] = useState<string | null>(null);
+  const [openingFileId, setOpeningFileId] = useState<string | null>(null);
 
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -501,6 +519,8 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
     mediaType: string;
     fileName?: string;
     base64: string;
+    // 'account' = picked from the user's already-uploaded files
+    source?: 'account' | 'chat';
   } | null>(null);
 
   const scrollToBottom = (animated = true) => {
@@ -510,12 +530,12 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
     }
   };
 
-  // Scroll to bottom after init
+  // Scroll to bottom on open (restored thread)
   useEffect(() => {
-    if (!isInitializing && messages.length > 0) {
+    if (messages.length > 0) {
       setTimeout(() => scrollToBottom(false), 400);
     }
-  }, [isInitializing]);
+  }, []);
 
   // Scroll on new messages
   useEffect(() => {
@@ -524,148 +544,151 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
     }
   }, [messages.length]);
 
-  // Initialize thread + load report on mount
+  // Initialize thread on mount. Nothing is uploaded to FlahyAI automatically
+  // anymore - the user's already-uploaded files are listed under
+  // "Uploaded Data" in the attachment menu and only sent when picked.
   useEffect(() => {
     if (!currentThreadId) createThread();
-    loadReports();
   }, []);
 
-  // Silently preload every one of the user's reports into the backend session
-  // as soon as the screen opens - mirrors the web client's
-  // createFilesFromAllReports()+uploadFileToSession() exactly: no client-side
-  // parsing, just hand the backend's real /api/flahyai/upload pipeline the
-  // raw bytes and let it classify/extract (blood, genetic, HTML, PDF, image)
-  // server-side. The chat reply is now what tells the user what was found, so
-  // there's no need to echo any "reports loaded" summary here.
-  //
-  // NOTE: uses patientApiRoutes.getFlahyReports (the SAME listing the web
-  // app's dashboard uses to decide "does this user have reports") - NOT
-  // patientApiRoutes.reportList, which is the lab-ordered/sample-linked
-  // listing used for admin/lab tooling and requires a sample_id. A report the
-  // user uploaded themselves has no sample_id and would silently never show
-  // up via reportList - exactly the bug this was fixed for on web.
-  const loadReports = async () => {
-    setIsInitializing(true);
+  // Lists ONLY the files the user uploaded themselves (the Dashboard uploads
+  // listing, patientApiRoutes.userUploads) - not Flahy-generated reports -
+  // de-duplicated by id, newest first.
+  const loadUploadedFiles = async () => {
+    setIsLoadingUploads(true);
+    setUploadsError(null);
     try {
-      const token = useAuthStore.getState().token;
-      if (!token) {
-        return;
-      }
-
-      const listResponse = await api.get(patientApiRoutes.getFlahyReports);
-      const reports = listResponse.data?.data;
-      if (!reports || reports.length === 0) {
-        return;
-      }
-
-      hasAccountReportRef.current = true;
-      await ensureSession();
-      let uploaded = 0;
-      for (const reportMeta of reports.slice(0, MAX_PRELOADED_REPORTS)) {
-        const fileName: string =
-          reportMeta.file_name || `report-${reportMeta.id}`;
-        try {
-          const downloadUrl = `${API_BASE_URL}${patientApiRoutes.downloadReport}/${reportMeta.id}`;
-          const downloadResponse = await ReactNativeBlobUtil.fetch(
-            'GET',
-            downloadUrl,
-            { Authorization: `Bearer ${token}` },
-          );
-
-          const respHeaders = (downloadResponse as any).respInfo?.headers;
-          const headerCT = normalizeContentType(
-            pickHeader(respHeaders, 'content-type') ||
-              pickHeader(respHeaders, 'Content-Type') ||
-              '',
-          );
-          const nameCT = normalizeContentType(getMimeTypeFromName(fileName));
-          const effectiveCT = headerCT || nameCT;
-
-          let sample = '';
-          try {
-            sample = ((downloadResponse as any).text?.() ?? '').slice(0, 2048);
-          } catch {
-            // binary content - sniffing just won't match HTML/JSON, which is correct
-          }
-
-          // Same precedence as the web client's createFileFromReportId(): JSON
-          // first, then HTML, then upload as-is. A JSON report is skipped
-          // entirely (not uploaded) to match web's current behavior exactly -
-          // this is a known gap (see the standing note to the user about it),
-          // not an intentional design choice, but matching it is what keeps
-          // both clients giving the same answer for the same reports.
-          if (effectiveCT === 'application/json' || looksLikeJson(sample)) {
-            console.log(`[FlahyAI] skipping JSON report "${fileName}" (not uploaded, matches web)`);
-            continue;
-          }
-
-          if (effectiveCT === 'text/html' || looksLikeHtml(sample)) {
-            try {
-              const html = sample.length >= 2048 ? downloadResponse.text() : sample;
-              const pdfBase64 = await convertHtmlToPdfBase64(html);
-              await uploadFlahyAiFile(
-                token,
-                sessionIdRef.current as string,
-                {
-                  base64: pdfBase64,
-                  mediaType: 'application/pdf',
-                  filename: `${fileName.replace(/\.(html?|htm)$/i, '')}.pdf`,
-                },
-                'account',
-              );
-              uploaded++;
-            } catch (err: any) {
-              // Same fallback as web: if PDF conversion fails, upload the raw
-              // HTML instead (the backend reads .html directly) so the report
-              // still reaches FlahyAI.
-              console.error(
-                `HTML->PDF conversion failed for "${fileName}", uploading HTML instead:`,
-                err?.message,
-              );
-              try {
-                await uploadFlahyAiFile(
-                  token,
-                  sessionIdRef.current as string,
-                  {
-                    base64: downloadResponse.base64(),
-                    mediaType: 'text/html',
-                    filename: fileName.match(/\.(html?|htm)$/i)
-                      ? fileName
-                      : `${fileName}.html`,
-                  },
-                  'account',
-                );
-                uploaded++;
-              } catch (htmlErr: any) {
-                console.error(
-                  `HTML upload failed for "${fileName}":`,
-                  htmlErr?.message,
-                );
-              }
-            }
-            continue;
-          }
-
-          await uploadFlahyAiFile(
-            token,
-            sessionIdRef.current as string,
-            {
-              base64: downloadResponse.base64(),
-              mediaType: effectiveCT,
-              filename: fileName,
-            },
-            'account',
-          );
-          uploaded++;
-        } catch (err: any) {
-          console.error(`Failed to preload report "${fileName}":`, err?.message);
-        }
-      }
-      console.log('[FlahyAI] reports preloaded:', uploaded, 'of', reports.length);
+      const res = await api.get(patientApiRoutes.userUploads);
+      const d = res?.data?.data;
+      const list: any[] = Array.isArray(d) ? d : d?.data || [];
+      const seenIds = new Set<string>();
+      const files = list
+        .filter(r => {
+          const key = String(r?.id ?? '');
+          if (!key || seenIds.has(key)) return false;
+          seenIds.add(key);
+          return true;
+        })
+        .sort(
+          (a, b) =>
+            new Date(b.created_at || b.createdAt || 0).getTime() -
+            new Date(a.created_at || a.createdAt || 0).getTime(),
+        );
+      setUploadedFiles(files);
     } catch (error: any) {
-      console.error('Failed to load reports:', error?.message);
+      console.error('Failed to load uploaded files:', error?.message);
+      setUploadsError('Could not load your uploaded data. Please try again.');
     } finally {
-      setIsInitializing(false);
+      setIsLoadingUploads(false);
+    }
+  };
+
+  // Downloads one saved file and prepares it for /api/flahyai/upload with the
+  // same JSON/HTML handling as the web client's createFileFromReportId():
+  // JSON is not supported, HTML is converted to PDF (falling back to raw HTML).
+  const prepareReportFile = async (
+    reportMeta: any,
+  ): Promise<{ base64: string; mediaType: string; filename: string }> => {
+    const token = useAuthStore.getState().token;
+    const fileName = getReportFileName(reportMeta);
+    const downloadResponse = await ReactNativeBlobUtil.fetch(
+      'GET',
+      `${API_BASE_URL}${patientApiRoutes.downloadReport}/${reportMeta.id}`,
+      token ? { Authorization: `Bearer ${token}` } : {},
+    );
+
+    const status = (downloadResponse as any).respInfo?.status;
+    if (status && status >= 400) {
+      throw new Error(`Download failed (${status})`);
+    }
+
+    const respHeaders = (downloadResponse as any).respInfo?.headers;
+    const headerCT = normalizeContentType(
+      pickHeader(respHeaders, 'content-type') || '',
+    );
+    const effectiveCT =
+      headerCT || normalizeContentType(getMimeTypeFromName(fileName));
+
+    let sample = '';
+    try {
+      sample = ((downloadResponse as any).text?.() ?? '').slice(0, 2048);
+    } catch {
+      // binary content - sniffing just won't match HTML/JSON, which is correct
+    }
+
+    if (effectiveCT === 'application/json' || looksLikeJson(sample)) {
+      throw new Error('This file type cannot be sent to FlahyAI.');
+    }
+
+    if (effectiveCT === 'text/html' || looksLikeHtml(sample)) {
+      try {
+        const html =
+          sample.length >= 2048 ? String(downloadResponse.text()) : sample;
+        return {
+          base64: await convertHtmlToPdfBase64(html),
+          mediaType: 'application/pdf',
+          filename: `${fileName.replace(/\.(html?|htm)$/i, '')}.pdf`,
+        };
+      } catch (err: any) {
+        console.error(
+          `HTML->PDF conversion failed for "${fileName}", using HTML instead:`,
+          err?.message,
+        );
+        return {
+          base64: downloadResponse.base64(),
+          mediaType: 'text/html',
+          filename: /\.(html?|htm)$/i.test(fileName)
+            ? fileName
+            : `${fileName}.html`,
+        };
+      }
+    }
+
+    return {
+      base64: downloadResponse.base64(),
+      mediaType: effectiveCT,
+      filename: fileName,
+    };
+  };
+
+  const handleSelectUploadedFile = async (reportMeta: any) => {
+    if (openingFileId) return;
+    setOpeningFileId(String(reportMeta.id));
+    try {
+      const file = await prepareReportFile(reportMeta);
+      if (file.base64.length * 0.75 > MAX_ATTACHMENT_BYTES) {
+        Alert.alert('File Too Large', 'Please choose a file under 8MB.');
+        return;
+      }
+
+      // Images need a real file to show a thumbnail; PDFs/others render as an
+      // internal-file chip and need no uri.
+      let uri = '';
+      if (file.mediaType.startsWith('image/')) {
+        const ext = file.mediaType.split('/')[1] || 'jpg';
+        const path = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/flahy-upload-${reportMeta.id}.${ext}`;
+        await ReactNativeBlobUtil.fs.writeFile(path, file.base64, 'base64');
+        uri = `file://${path}`;
+      }
+
+      setPendingAttachment({
+        uri,
+        mediaType: file.mediaType,
+        fileName: file.filename,
+        base64: file.base64,
+        // Picked by the user in this chat = a chat attachment (decision tree),
+        // not a preloaded account report (explain mode).
+        source: 'chat',
+      });
+      setAttachSheet(null);
+    } catch (err: any) {
+      console.error('Failed to open uploaded file:', err);
+      Alert.alert(
+        'Error',
+        err?.message || 'Could not load that file. Please try again.',
+      );
+    } finally {
+      setOpeningFileId(null);
     }
   };
 
@@ -708,7 +731,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
 
       const approxBytes = asset.fileSize ?? base64.length * 0.75;
       if (approxBytes > MAX_ATTACHMENT_BYTES) {
-        Alert.alert('Photo Too Large', 'Please choose a photo under 8MB.');
+        Alert.alert('File Too Large', 'Please choose a file under 8MB.');
         return;
       }
 
@@ -720,7 +743,39 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
       });
     } catch (err) {
       console.error('Failed to read attachment:', err);
-      Alert.alert('Error', 'Could not load that photo. Please try again.');
+      Alert.alert('Error', 'Could not load that file. Please try again.');
+    }
+  };
+
+  const handleDocumentAttach = async () => {
+    try {
+      const [doc] = await pick({
+        type: [types.pdf],
+        allowMultiSelection: false,
+      });
+      if (!doc) return;
+
+      // Android returns content:// URIs that blob-util can't read directly,
+      // so copy the file into the app cache and read from there.
+      const [copy] = await keepLocalCopy({
+        files: [{ uri: doc.uri, fileName: doc.name || 'document.pdf' }],
+        destination: 'cachesDirectory',
+      });
+      if (!copy || copy.status !== 'success') {
+        Alert.alert('Error', 'Could not load that file. Please try again.');
+        return;
+      }
+
+      await readAttachmentAsset({
+        uri: copy.localUri,
+        fileName: doc.name || 'document.pdf',
+        type: 'application/pdf',
+        fileSize: doc.size ?? undefined,
+      });
+    } catch (err: any) {
+      if (err?.code === 'OPERATION_CANCELED' || err?.code === 'DOCUMENT_PICKER_CANCELED') return;
+      console.error('Failed to pick document:', err);
+      Alert.alert('Error', 'Could not open that file. Please try again.');
     }
   };
 
@@ -768,12 +823,19 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
     }
   };
 
-  const handleAttachPress = () => {
-    Alert.alert('Add Photo', 'Choose source', [
-      { text: 'Camera', onPress: handleCameraAttach },
-      { text: 'Photo Library', onPress: handleGalleryAttach },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+  // Alert.alert only shows 3 buttons on Android, so the attachment menu is a
+  // small sheet (Modal) instead. Native pickers are launched after the sheet
+  // has closed - iOS can't present a picker over a dismissing Modal.
+  const handleAttachPress = () => setAttachSheet('menu');
+
+  const closeSheetThen = (action: () => void) => {
+    setAttachSheet(null);
+    setTimeout(action, Platform.OS === 'ios' ? 400 : 0);
+  };
+
+  const handleUploadedDataPress = () => {
+    setAttachSheet('uploads');
+    loadUploadedFiles();
   };
 
   const sendMessage = async (text: string = inputText) => {
@@ -820,11 +882,18 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
       // backend session remembers it from here on, so unlike the old
       // /api/chat flow, nothing needs to be resent on every future turn.
       if (attachmentToSend) {
-        await uploadFlahyAiFile(token, sessionId, {
-          base64: attachmentToSend.base64,
-          mediaType: attachmentToSend.mediaType,
-          filename: attachmentToSend.fileName || 'photo.jpg',
-        });
+        const fromAccount = attachmentToSend.source === 'account';
+        await uploadFlahyAiFile(
+          token,
+          sessionId,
+          {
+            base64: attachmentToSend.base64,
+            mediaType: attachmentToSend.mediaType,
+            filename: attachmentToSend.fileName || 'photo.jpg',
+          },
+          fromAccount ? 'account' : 'chat',
+        );
+        if (fromAccount) hasAccountReportRef.current = true;
       }
 
       const replyText = await sendFlahyAiChat(
@@ -1165,56 +1234,137 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
         </View>
       </Modal>
 
+      {/* Attachment sheet: source menu + "Uploaded Data" file picker */}
+      <Modal
+        visible={attachSheet !== null}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAttachSheet(null)}
+      >
+        <View style={sheetStyles.backdrop}>
+          <TouchableOpacity
+            style={{ flex: 1 }}
+            activeOpacity={1}
+            onPress={() => setAttachSheet(null)}
+          />
+          <View style={sheetStyles.sheet}>
+            {attachSheet === 'menu' && (
+              <>
+                <Text style={sheetStyles.title}>Add Attachment</Text>
+                <TouchableOpacity
+                  style={sheetStyles.row}
+                  onPress={() => closeSheetThen(handleCameraAttach)}
+                >
+                  <Camera size={22} color={colors.primary} />
+                  <Text style={sheetStyles.rowText}>Camera</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={sheetStyles.row}
+                  onPress={() => closeSheetThen(handleGalleryAttach)}
+                >
+                  <ImageIcon size={22} color={colors.primary} />
+                  <Text style={sheetStyles.rowText}>Photo Library</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={sheetStyles.row}
+                  onPress={() => closeSheetThen(handleDocumentAttach)}
+                >
+                  <FileText size={22} color={colors.primary} />
+                  <Text style={sheetStyles.rowText}>PDF Document</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={sheetStyles.row}
+                  onPress={handleUploadedDataPress}
+                >
+                  <FolderOpen size={22} color={colors.primary} />
+                  <Text style={sheetStyles.rowText}>Uploaded Data</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={sheetStyles.cancelBtn}
+                  onPress={() => setAttachSheet(null)}
+                >
+                  <Text style={sheetStyles.cancelText}>Cancel</Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            {attachSheet === 'uploads' && (
+              <>
+                <View style={sheetStyles.headerRow}>
+                  <Text style={sheetStyles.title}>Uploaded Data</Text>
+                  <TouchableOpacity onPress={() => setAttachSheet('menu')}>
+                    <Text style={sheetStyles.backText}>Back</Text>
+                  </TouchableOpacity>
+                </View>
+                {isLoadingUploads ? (
+                  <ActivityIndicator
+                    color={colors.primary}
+                    style={{ marginVertical: 32 }}
+                  />
+                ) : uploadsError ? (
+                  <View style={{ alignItems: 'center', paddingVertical: 24 }}>
+                    <Text style={sheetStyles.emptyText}>{uploadsError}</Text>
+                    <TouchableOpacity onPress={loadUploadedFiles}>
+                      <Text style={sheetStyles.backText}>Retry</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : uploadedFiles.length === 0 ? (
+                  <Text style={[sheetStyles.emptyText, { paddingVertical: 24 }]}>
+                    You haven't uploaded any data yet.
+                  </Text>
+                ) : (
+                  <ScrollView style={{ maxHeight: 360 }}>
+                    {uploadedFiles.map(file => {
+                      const name = getReportFileName(file);
+                      const isImage = getMimeTypeFromName(name).startsWith(
+                        'image/',
+                      );
+                      const created = new Date(
+                        file.created_at || file.createdAt || 0,
+                      );
+                      const opening = openingFileId === String(file.id);
+                      return (
+                        <TouchableOpacity
+                          key={String(file.id)}
+                          style={sheetStyles.row}
+                          disabled={!!openingFileId}
+                          onPress={() => handleSelectUploadedFile(file)}
+                        >
+                          {isImage ? (
+                            <ImageIcon size={22} color={colors.primary} />
+                          ) : (
+                            <FileText size={22} color={colors.primary} />
+                          )}
+                          <View style={{ flex: 1 }}>
+                            <Text style={sheetStyles.rowText} numberOfLines={1}>
+                              {name}
+                            </Text>
+                            {created.getTime() > 0 && (
+                              <Text style={sheetStyles.rowSubText}>
+                                {created.toLocaleDateString()}
+                              </Text>
+                            )}
+                          </View>
+                          {opening && (
+                            <ActivityIndicator
+                              size="small"
+                              color={colors.primary}
+                            />
+                          )}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                )}
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
+
       <Header showBack={true} onBack={() => navigation.goBack()} minimal />
 
-      {isInitializing ? (
-        <View
-          style={{
-            flex: 1,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingBottom: 60,
-          }}
-        >
-          <View
-            style={{
-              width: 72,
-              height: 72,
-              borderRadius: 36,
-              backgroundColor: colors['green-light'],
-              alignItems: 'center',
-              justifyContent: 'center',
-              marginBottom: 20,
-            }}
-          >
-            <Image
-              source={require('../assets/flahy_icon.png')}
-              style={{ width: 40, height: 40 }}
-              resizeMode="contain"
-            />
-          </View>
-          <Text
-            style={{
-              fontSize: 24,
-              fontWeight: '700',
-              color: colors['text-primary'],
-              marginBottom: 6,
-            }}
-          >
-            FlahyAI
-          </Text>
-          <Text
-            style={{
-              fontSize: 14,
-              color: colors['text-secondary'],
-              marginBottom: 24,
-            }}
-          >
-            Your Personal Health AI
-          </Text>
-          <ActivityIndicator size="small" color={colors.primary} />
-        </View>
-      ) : (
+      {(
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           keyboardVerticalOffset={0}
@@ -1268,18 +1418,34 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                       </>
                     ) : (
                       <>
-                        {item.attachment && (
-                          <Image
-                            source={{ uri: item.attachment.uri }}
-                            style={{
-                              width: 180,
-                              height: 180,
-                              borderRadius: 12,
-                              marginBottom: item.content ? 8 : 0,
-                            }}
-                            resizeMode="cover"
-                          />
-                        )}
+                        {item.attachment &&
+                          (item.attachment.mediaType.startsWith('image/') ? (
+                            <Image
+                              source={{ uri: item.attachment.uri }}
+                              style={{
+                                width: 180,
+                                height: 180,
+                                borderRadius: 12,
+                                marginBottom: item.content ? 8 : 0,
+                              }}
+                              resizeMode="cover"
+                            />
+                          ) : (
+                            <View
+                              style={[
+                                inputStyles.fileChip,
+                                { marginBottom: item.content ? 8 : 0 },
+                              ]}
+                            >
+                              <FileText size={20} color={colors.primary} />
+                              <Text
+                                style={inputStyles.fileChipText}
+                                numberOfLines={1}
+                              >
+                                {item.attachment.fileName || 'Document.pdf'}
+                              </Text>
+                            </View>
+                          ))}
                         {item.content ? (
                           <Text style={md.userText}>
                             {item.content}
@@ -1298,11 +1464,23 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
           <View style={inputStyles.wrapper}>
             {pendingAttachment && (
               <View style={inputStyles.attachmentPreviewRow}>
-                <Image
-                  source={{ uri: pendingAttachment.uri }}
-                  style={inputStyles.attachmentPreviewImage}
-                  resizeMode="cover"
-                />
+                {pendingAttachment.mediaType.startsWith('image/') ? (
+                  <Image
+                    source={{ uri: pendingAttachment.uri }}
+                    style={inputStyles.attachmentPreviewImage}
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <View
+                    style={[
+                      inputStyles.attachmentPreviewImage,
+                      inputStyles.attachmentPreviewFile,
+                    ]}
+                  >
+                    <FileText size={24} color={colors.primary} />
+                    <Text style={inputStyles.attachmentPreviewFileText}>PDF</Text>
+                  </View>
+                )}
                 <TouchableOpacity
                   onPress={() => setPendingAttachment(null)}
                   style={inputStyles.attachmentRemoveBtn}
@@ -1459,6 +1637,72 @@ const md = StyleSheet.create({
   },
 });
 
+const sheetStyles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+  },
+  sheet: {
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 28,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  title: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors['text-primary'],
+    marginBottom: 8,
+  },
+  backText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.primary,
+    marginBottom: 8,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
+  },
+  rowText: {
+    fontSize: 16,
+    color: colors['text-primary'],
+  },
+  rowSubText: {
+    fontSize: 12,
+    color: colors['text-secondary'],
+    marginTop: 2,
+  },
+  emptyText: {
+    fontSize: 14,
+    color: colors['text-secondary'],
+    textAlign: 'center',
+  },
+  cancelBtn: {
+    marginTop: 8,
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  cancelText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors['text-primary'],
+  },
+});
+
 const inputStyles = StyleSheet.create({
   wrapper: {
     paddingHorizontal: 12,
@@ -1501,6 +1745,32 @@ const inputStyles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 10,
+  },
+  attachmentPreviewFile: {
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  attachmentPreviewFileText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#475569',
+    marginTop: 2,
+  },
+  fileChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 220,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+  },
+  fileChipText: {
+    flexShrink: 1,
+    fontSize: 13,
+    color: '#0F172A',
   },
   attachmentRemoveBtn: {
     position: 'absolute',
