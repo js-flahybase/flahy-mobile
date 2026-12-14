@@ -1270,7 +1270,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                   onPress={() => closeSheetThen(handleDocumentAttach)}
                 >
                   <FileText size={22} color={colors.primary} />
-                  <Text style={sheetStyles.rowText}>PDF Document</Text>
+                  <Text style={sheetStyles.rowText}>Files</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
