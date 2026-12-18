@@ -339,7 +339,15 @@ export const DashboardScreen = () => {
 
         console.log('Selected Doc:', doc);
         // Client-side validation to match API requirements
-        const allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'dcm'];
+        const allowedExtensions = [
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+          'dcm',
+          'html',
+          'htm',
+        ];
         const extension = doc.name?.split('.').pop()?.toLowerCase();
         console.log('Detected Extension:', extension);
 
@@ -356,6 +364,8 @@ export const DashboardScreen = () => {
             doc.type ||
             (extension === 'pdf'
               ? 'application/pdf'
+              : extension === 'html' || extension === 'htm'
+              ? 'text/html'
               : 'application/octet-stream'),
           size: doc.size,
         };

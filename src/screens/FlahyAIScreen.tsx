@@ -269,6 +269,11 @@ function MarkdownText({ content }: { content: string }) {
 
 type Props = NativeStackScreenProps<RootStackParamList, 'FlahyAI'>;
 
+// Cap on how many admin-added reports get sent to the session automatically -
+// each one is a real upload + extraction on the backend. Matches the web
+// client's MAX_PREATTACHED_REPORTS.
+const MAX_PRELOADED_REPORTS = 20;
+
 function getReportFileName(reportMeta: any): string {
   return (
     reportMeta?.file_name || reportMeta?.clientName || `report-${reportMeta?.id}`
@@ -324,21 +329,32 @@ function looksLikeJson(sample: string): boolean {
   return trimmed.startsWith('{') || trimmed.startsWith('[');
 }
 
-// Mirrors the web client's htmlBlobToPdfFile() - same /api/html-to-pdf route
-// on WEB_APP_URL (this Next.js endpoint, not the AdonisJS backend), same
-// request shape. Returns the PDF's base64, ready for uploadFlahyAiFile().
-async function convertHtmlToPdfBase64(html: string): Promise<string> {
-  const res = await ReactNativeBlobUtil.fetch(
-    'POST',
-    `${WEB_APP_URL}/api/html-to-pdf`,
-    { 'Content-Type': 'application/json' },
-    JSON.stringify({ html }),
-  );
-  const status = (res as any).respInfo?.status;
-  if (status && status >= 400) {
-    throw new Error(`HTML->PDF conversion failed (${status})`);
-  }
-  return res.base64();
+// HTML reports are sent to the backend as HTML (it reads .html directly) -
+// no PDF conversion. Only when the HTML is very long (over this many
+// characters) it is sent as a plain-text (.txt) version instead.
+const MAX_HTML_CHARS = 1_000_000;
+
+// Reduces HTML to readable plain text: drops <head>/<script>/<style>, turns
+// block-level tags into line breaks, strips the remaining tags, decodes the
+// common entities and collapses whitespace.
+function htmlToText(html: string): string {
+  return html
+    .replace(/<(head|script|style|noscript)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|tr|li|h[1-6]|table|section|article)>/gi, '\n')
+    .replace(/<\/(td|th)>/gi, '\t')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/[ ]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 const AI_CONSENT_KEY = 'flahy_ai_consent_accepted';
@@ -544,9 +560,10 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
     }
   }, [messages.length]);
 
-  // Initialize thread on mount. Nothing is uploaded to FlahyAI automatically
-  // anymore - the user's already-uploaded files are listed under
-  // "Uploaded Data" in the attachment menu and only sent when picked.
+  // Initialize thread on mount. The user's OWN uploads are not sent
+  // automatically - they're listed under "Uploaded Data" in the attachment
+  // menu and only sent when picked. Reports added by admin/lab ARE sent
+  // automatically once consent is given (see preloadAccountReports below).
   useEffect(() => {
     if (!currentThreadId) createThread();
   }, []);
@@ -583,72 +600,101 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
     }
   };
 
-  // Downloads one saved file and prepares it for /api/flahyai/upload with the
-  // same JSON/HTML handling as the web client's createFileFromReportId():
-  // JSON is not supported, HTML is converted to PDF (falling back to raw HTML).
+  // Downloads one saved file and prepares it for /api/flahyai/upload.
+  // JSON is not supported. HTML is sent as HTML (never converted to PDF), or
+  // as a plain-text .txt version if it is very long (MAX_HTML_CHARS).
   const prepareReportFile = async (
     reportMeta: any,
   ): Promise<{ base64: string; mediaType: string; filename: string }> => {
     const token = useAuthStore.getState().token;
     const fileName = getReportFileName(reportMeta);
-    const downloadResponse = await ReactNativeBlobUtil.fetch(
+    // Download to a temp file and read it back as raw bytes. Without fileCache,
+    // react-native-blob-util hands text-like responses (HTML) back as a UTF-8
+    // string, and .base64() on that throws "The string to be encoded contains
+    // characters outside of the Latin1 range" for any non-Latin1 character -
+    // which is why HTML reports never reached FlahyAI.
+    const downloadResponse = await ReactNativeBlobUtil.config({
+      fileCache: true,
+    }).fetch(
       'GET',
       `${API_BASE_URL}${patientApiRoutes.downloadReport}/${reportMeta.id}`,
       token ? { Authorization: `Bearer ${token}` } : {},
     );
 
-    const status = (downloadResponse as any).respInfo?.status;
-    if (status && status >= 400) {
-      throw new Error(`Download failed (${status})`);
-    }
-
-    const respHeaders = (downloadResponse as any).respInfo?.headers;
-    const headerCT = normalizeContentType(
-      pickHeader(respHeaders, 'content-type') || '',
-    );
-    const effectiveCT =
-      headerCT || normalizeContentType(getMimeTypeFromName(fileName));
-
-    let sample = '';
     try {
-      sample = ((downloadResponse as any).text?.() ?? '').slice(0, 2048);
-    } catch {
-      // binary content - sniffing just won't match HTML/JSON, which is correct
-    }
+      const status = (downloadResponse as any).respInfo?.status;
+      if (status && status >= 400) {
+        throw new Error(`Download failed (${status})`);
+      }
 
-    if (effectiveCT === 'application/json' || looksLikeJson(sample)) {
-      throw new Error('This file type cannot be sent to FlahyAI.');
-    }
+      const respHeaders = (downloadResponse as any).respInfo?.headers;
+      const headerCT = normalizeContentType(
+        pickHeader(respHeaders, 'content-type') || '',
+      );
+      const effectiveCT =
+        headerCT || normalizeContentType(getMimeTypeFromName(fileName));
 
-    if (effectiveCT === 'text/html' || looksLikeHtml(sample)) {
+      const readBase64 = () => downloadResponse.readFile('base64');
+
+      let sample = '';
       try {
-        const html =
-          sample.length >= 2048 ? String(downloadResponse.text()) : sample;
-        return {
-          base64: await convertHtmlToPdfBase64(html),
-          mediaType: 'application/pdf',
-          filename: `${fileName.replace(/\.(html?|htm)$/i, '')}.pdf`,
-        };
-      } catch (err: any) {
-        console.error(
-          `HTML->PDF conversion failed for "${fileName}", using HTML instead:`,
-          err?.message,
-        );
-        return {
-          base64: downloadResponse.base64(),
-          mediaType: 'text/html',
-          filename: /\.(html?|htm)$/i.test(fileName)
-            ? fileName
-            : `${fileName}.html`,
-        };
+        sample = (await downloadResponse.readFile('utf8')).slice(0, 2048);
+      } catch {
+        // binary content - sniffing just won't match HTML/JSON, which is correct
+      }
+
+      if (effectiveCT === 'application/json' || looksLikeJson(sample)) {
+        throw new Error('This file type cannot be sent to FlahyAI.');
+      }
+
+      const htmlFileName = /\.(html?|htm)$/i.test(fileName)
+        ? fileName
+        : `${fileName}.html`;
+
+      if (effectiveCT === 'text/html' || looksLikeHtml(sample)) {
+        const html = await downloadResponse.readFile('utf8');
+
+        // Normal case: send the HTML itself.
+        if (html.length <= MAX_HTML_CHARS) {
+          return {
+            base64: await readBase64(),
+            mediaType: 'text/html',
+            filename: htmlFileName,
+          };
+        }
+
+        // Too long: send a plain-text version instead. Written to a temp file
+        // and read back as base64 so non-Latin1 characters survive.
+        const txtPath = `${ReactNativeBlobUtil.fs.dirs.CacheDir}/flahy-html-${reportMeta.id}-${Date.now()}.txt`;
+        try {
+          await ReactNativeBlobUtil.fs.writeFile(
+            txtPath,
+            htmlToText(html),
+            'utf8',
+          );
+          return {
+            base64: await ReactNativeBlobUtil.fs.readFile(txtPath, 'base64'),
+            mediaType: 'text/plain',
+            filename: `${fileName.replace(/\.(html?|htm)$/i, '')}.txt`,
+          };
+        } finally {
+          ReactNativeBlobUtil.fs.unlink(txtPath).catch(() => {});
+        }
+      }
+
+      return {
+        base64: await readBase64(),
+        mediaType: effectiveCT,
+        filename: fileName,
+      };
+    } finally {
+      // Remove the temp file whether we succeeded or threw.
+      try {
+        downloadResponse.flush();
+      } catch {
+        // best effort
       }
     }
-
-    return {
-      base64: downloadResponse.base64(),
-      mediaType: effectiveCT,
-      filename: fileName,
-    };
   };
 
   const handleSelectUploadedFile = async (reportMeta: any) => {
@@ -691,6 +737,77 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
       setOpeningFileId(null);
     }
   };
+
+  // Sends the reports that were added to the user's account by admin/lab to
+  // the FlahyAI session as source 'account' (the backend explains them).
+  // Uses patientApiRoutes.getFlahyReports - the same listing the web
+  // dashboard uses - minus anything in the user's own uploads listing, so
+  // files the user uploaded themselves stay opt-in via "Uploaded Data".
+  // Runs once, and only after the user has accepted the AI data consent.
+  const preloadPromiseRef = useRef<Promise<void> | null>(null);
+  const preloadAccountReports = async () => {
+    try {
+      const token = useAuthStore.getState().token;
+      if (!token) return;
+
+      const [reportsResult, uploadsResult] = await Promise.allSettled([
+        api.get(patientApiRoutes.getFlahyReports),
+        api.get(patientApiRoutes.userUploads),
+      ]);
+      const toList = (r: PromiseSettledResult<any>): any[] => {
+        if (r.status !== 'fulfilled') return [];
+        const d = r.value?.data?.data;
+        return Array.isArray(d) ? d : d?.data || [];
+      };
+      if (reportsResult.status === 'rejected') {
+        console.error('Failed to list reports:', reportsResult.reason?.message);
+        return;
+      }
+      const userUploadIds = new Set(
+        toList(uploadsResult).map(f => String(f?.id ?? '')),
+      );
+      const seen = new Set<string>();
+      const reports = toList(reportsResult)
+        .filter(r => {
+          const key = String(r?.id ?? '');
+          if (!key || userUploadIds.has(key) || seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .sort(
+          (a, b) =>
+            new Date(b.created_at || b.createdAt || 0).getTime() -
+            new Date(a.created_at || a.createdAt || 0).getTime(),
+        )
+        .slice(0, MAX_PRELOADED_REPORTS);
+      if (reports.length === 0) return;
+
+      hasAccountReportRef.current = true;
+      const sessionId = await ensureSession();
+      let uploaded = 0;
+      for (const reportMeta of reports) {
+        try {
+          const file = await prepareReportFile(reportMeta);
+          await uploadFlahyAiFile(token, sessionId, file, 'account');
+          uploaded++;
+        } catch (err: any) {
+          console.error(
+            `Failed to preload report "${getReportFileName(reportMeta)}":`,
+            err?.message,
+          );
+        }
+      }
+      console.log('[FlahyAI] reports preloaded:', uploaded, 'of', reports.length);
+    } catch (error: any) {
+      console.error('Failed to preload reports:', error?.message);
+    }
+  };
+
+  useEffect(() => {
+    if (hasAIConsent === true && !preloadPromiseRef.current) {
+      preloadPromiseRef.current = preloadAccountReports();
+    }
+  }, [hasAIConsent]);
 
   // Max raw photo size accepted for a chat attachment. No image-resize
   // library exists in this app today, so we simply reject oversized photos
@@ -874,6 +991,10 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
       // no streaming anymore: /api/flahyai/chat returns one JSON {reply}.
       storeAddMessage({ id: aiMsgId, role: 'assistant', content: '' });
       setStreamingMessageId(aiMsgId);
+
+      // Make sure the account reports have finished reaching the session
+      // before the first chat turn (never rejects - errors are logged inside).
+      if (preloadPromiseRef.current) await preloadPromiseRef.current;
 
       const sessionId = await ensureSession();
 
@@ -1478,7 +1599,15 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                     ]}
                   >
                     <FileText size={24} color={colors.primary} />
-                    <Text style={inputStyles.attachmentPreviewFileText}>PDF</Text>
+                    <Text style={inputStyles.attachmentPreviewFileText}>
+                      {pendingAttachment.mediaType === 'text/html'
+                        ? 'HTML'
+                        : pendingAttachment.mediaType === 'application/pdf'
+                        ? 'PDF'
+                        : pendingAttachment.mediaType === 'text/plain'
+                        ? 'TXT'
+                        : 'FILE'}
+                    </Text>
                   </View>
                 )}
                 <TouchableOpacity
