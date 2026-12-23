@@ -573,8 +573,8 @@ export const DashboardScreen = () => {
             </TouchableOpacity>
           )} */}
 
-          {/* Order Flahy Assessment — only when the user hasn't ordered (has_order from login) */}
-          {user?.has_order === false && !hasReport && (
+          {/* Order Flahy Assessment — shown only when has_order (from login) is false; hidden otherwise */}
+          {user?.has_order === false && (
             <TouchableOpacity
               onPress={() => Linking.openURL(WEB_APP_URL)}
               className="flex-row justify-center items-center mb-4 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
