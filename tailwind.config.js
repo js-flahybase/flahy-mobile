@@ -8,7 +8,7 @@ module.exports = {
         colors: {
             primary: "#70A263",
             secondary: "#BB8785",
-            background: "#FCF5E6", // Cream
+            background: "#FCF5EC", // Cream
             card: "#FFFFFF",
             input: "#FFFFFF",
             teal: "#2CAEA6",
