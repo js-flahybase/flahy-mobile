@@ -1,7 +1,7 @@
 export const colors = {
   primary: "#70A263",
   secondary: "#BB8785",
-  background: "#FFFBE6", // Cream Updated
+  background: "#FCF5E6", // Cream
   card: "#FFFFFF",
   input: "#FFFFFF",
   teal: "#2CAEA6",

@@ -596,7 +596,7 @@ export const ConsentRequiredScreen = () => {
     };
 
     return (
-        <ScreenWrapper style={{ flex: 1, backgroundColor: '#FFFFF0' }} edges={['top', 'left', 'right']}>
+        <ScreenWrapper style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'left', 'right']}>
             <View style={{ paddingHorizontal: 24, paddingVertical: 16, flexDirection: 'row', alignItems: 'center' }}>
                 <TouchableOpacity onPress={() => {
                     // @ts-ignore

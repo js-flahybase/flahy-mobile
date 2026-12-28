@@ -118,14 +118,14 @@ export const SupplementScreen = () => {
 
     if (loading) {
         return (
-            <View style={{ flex: 1, backgroundColor: '#FFFBE6', justifyContent: 'center', alignItems: 'center' }}>
+            <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
                 <ActivityIndicator size="large" color={colors.primary} />
             </View>
         );
     }
 
     return (
-        <ScreenWrapper className="flex-1 bg-[#FFFBE6]">
+        <ScreenWrapper className="flex-1 bg-background">
                  
                 {/* Custom Header */}
                 <View className="px-6 pt-2 pb-6 items-center relative">

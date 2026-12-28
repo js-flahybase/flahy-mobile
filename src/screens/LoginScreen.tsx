@@ -368,7 +368,7 @@ export const LoginScreen = () => {
       <ScreenWrapper>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          className="flex-1 bg-[#FFFFF0]"
+          className="flex-1 bg-background"
         >
           <View className="flex-1 px-4">
             <View className="flex-row items-center mt-2 mb-2 ml-1">
@@ -408,7 +408,7 @@ export const LoginScreen = () => {
         {/* Bottom Sheet Content - No longer absolute, sits below image */}
         <View className="justify-end w-full bg-black" pointerEvents="box-none">
           <View
-            className={`bg-[#FFFFF0] rounded-t-[32px] px-8 pt-10 ${
+            className={`bg-background rounded-t-[32px] px-8 pt-10 ${
               mode === 'welcome' ? 'pb-8' : 'pb-12'
             } w-full -mt-8 justify-between`}
           >
