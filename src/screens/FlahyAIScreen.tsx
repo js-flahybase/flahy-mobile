@@ -866,16 +866,19 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
 
   const handleDocumentAttach = async () => {
     try {
+      // Any file format can be picked (not just PDF).
       const [doc] = await pick({
-        type: [types.pdf],
+        type: [types.allFiles],
         allowMultiSelection: false,
       });
       if (!doc) return;
 
+      const docName = doc.name || 'document';
+
       // Android returns content:// URIs that blob-util can't read directly,
       // so copy the file into the app cache and read from there.
       const [copy] = await keepLocalCopy({
-        files: [{ uri: doc.uri, fileName: doc.name || 'document.pdf' }],
+        files: [{ uri: doc.uri, fileName: docName }],
         destination: 'cachesDirectory',
       });
       if (!copy || copy.status !== 'success') {
@@ -885,8 +888,10 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
 
       await readAttachmentAsset({
         uri: copy.localUri,
-        fileName: doc.name || 'document.pdf',
-        type: 'application/pdf',
+        fileName: docName,
+        // Real type of the picked file; falls back to the extension, then to
+        // a generic binary type.
+        type: doc.type || getMimeTypeFromName(docName),
         fileSize: doc.size ?? undefined,
       });
     } catch (err: any) {
@@ -1044,7 +1049,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         >
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={colors.teal} />
         </View>
       </ScreenWrapper>
     );
@@ -1068,13 +1073,13 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                   width: 64,
                   height: 64,
                   borderRadius: 32,
-                  backgroundColor: colors['green-light'],
+                  backgroundColor: colors.mint,
                   alignItems: 'center',
                   justifyContent: 'center',
                   marginBottom: 16,
                 }}
               >
-                <Shield size={30} color={colors.primary} />
+                <Shield size={30} color={colors.teal} />
               </View>
               <Text
                 style={{
@@ -1293,7 +1298,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
               read our{' '}
               <Text
                 style={{
-                  color: colors.primary,
+                  color: colors.teal,
                   textDecorationLine: 'underline',
                 }}
                 onPress={() =>
@@ -1311,13 +1316,13 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
             <TouchableOpacity
               onPress={handleAcceptAIConsent}
               style={{
-                backgroundColor: colors.primary,
+                backgroundColor: colors.teal,
                 height: 56,
                 borderRadius: 14,
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: 12,
-                shadowColor: colors.primary,
+                shadowColor: colors.teal,
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.3,
                 shadowRadius: 4,
@@ -1376,28 +1381,28 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                   style={sheetStyles.row}
                   onPress={() => closeSheetThen(handleCameraAttach)}
                 >
-                  <Camera size={22} color={colors.primary} />
+                  <Camera size={22} color={colors.teal} />
                   <Text style={sheetStyles.rowText}>Camera</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
                   onPress={() => closeSheetThen(handleGalleryAttach)}
                 >
-                  <ImageIcon size={22} color={colors.primary} />
+                  <ImageIcon size={22} color={colors.teal} />
                   <Text style={sheetStyles.rowText}>Photo Library</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
                   onPress={() => closeSheetThen(handleDocumentAttach)}
                 >
-                  <FileText size={22} color={colors.primary} />
+                  <FileText size={22} color={colors.teal} />
                   <Text style={sheetStyles.rowText}>Files</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
                   onPress={handleUploadedDataPress}
                 >
-                  <FolderOpen size={22} color={colors.primary} />
+                  <FolderOpen size={22} color={colors.teal} />
                   <Text style={sheetStyles.rowText}>Uploaded Data</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1419,7 +1424,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                 </View>
                 {isLoadingUploads ? (
                   <ActivityIndicator
-                    color={colors.primary}
+                    color={colors.teal}
                     style={{ marginVertical: 32 }}
                   />
                 ) : uploadsError ? (
@@ -1452,9 +1457,9 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                           onPress={() => handleSelectUploadedFile(file)}
                         >
                           {isImage ? (
-                            <ImageIcon size={22} color={colors.primary} />
+                            <ImageIcon size={22} color={colors.teal} />
                           ) : (
-                            <FileText size={22} color={colors.primary} />
+                            <FileText size={22} color={colors.teal} />
                           )}
                           <View style={{ flex: 1 }}>
                             <Text style={sheetStyles.rowText} numberOfLines={1}>
@@ -1469,7 +1474,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                           {opening && (
                             <ActivityIndicator
                               size="small"
-                              color={colors.primary}
+                              color={colors.teal}
                             />
                           )}
                         </TouchableOpacity>
@@ -1532,7 +1537,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                         {item.isStreaming && !item.content && (
                           <ActivityIndicator
                             size="small"
-                            color={colors.primary}
+                            color={colors.teal}
                             style={{ marginTop: 4 }}
                           />
                         )}
@@ -1558,7 +1563,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                                 { marginBottom: item.content ? 8 : 0 },
                               ]}
                             >
-                              <FileText size={20} color={colors.primary} />
+                              <FileText size={20} color={colors.teal} />
                               <Text
                                 style={inputStyles.fileChipText}
                                 numberOfLines={1}
@@ -1598,7 +1603,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                       inputStyles.attachmentPreviewFile,
                     ]}
                   >
-                    <FileText size={24} color={colors.primary} />
+                    <FileText size={24} color={colors.teal} />
                     <Text style={inputStyles.attachmentPreviewFileText}>
                       {pendingAttachment.mediaType === 'text/html'
                         ? 'HTML'
@@ -1606,7 +1611,12 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                         ? 'PDF'
                         : pendingAttachment.mediaType === 'text/plain'
                         ? 'TXT'
-                        : 'FILE'}
+                        : (pendingAttachment.fileName?.includes('.')
+                            ? pendingAttachment.fileName.split('.').pop() || ''
+                            : ''
+                          )
+                            .slice(0, 4)
+                            .toUpperCase() || 'FILE'}
                     </Text>
                   </View>
                 )}
@@ -1697,7 +1707,7 @@ const md = StyleSheet.create({
     color: colors['text-primary'],
   },
   link: {
-    color: colors.primary,
+    color: colors.teal,
     textDecorationLine: 'underline',
   },
   h1: {
@@ -1754,7 +1764,7 @@ const md = StyleSheet.create({
   blockquote: {
     backgroundColor: colors.surface,
     borderLeftWidth: 3,
-    borderLeftColor: colors.primary,
+    borderLeftColor: colors.teal,
     paddingLeft: 12,
     paddingVertical: 4,
     marginVertical: 4,
@@ -1794,7 +1804,7 @@ const sheetStyles = StyleSheet.create({
   backText: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.primary,
+    color: colors.teal,
     marginBottom: 8,
   },
   row: {

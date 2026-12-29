@@ -309,7 +309,14 @@ export const DashboardScreen = () => {
       Alert.alert('Success', 'File uploaded successfully');
       fetchFiles();
     } catch (error: any) {
-      Alert.alert('Error', 'Failed to upload file');
+      // Show the server's reason (e.g. unsupported file type) when it sends one.
+      const serverMessage = error?.response?.data?.errors?.[0]?.message;
+      Alert.alert(
+        'Error',
+        typeof serverMessage === 'string' && serverMessage
+          ? serverMessage
+          : 'Failed to upload file',
+      );
       console.error('Upload failed:', error);
       if (error.response) {
         console.error('Error response:', error.response.data);
