@@ -12,6 +12,7 @@ import { SupplementScreen } from '../screens/SupplementScreen';
 import { UploadScreen } from '../screens/UploadScreen';
 import { useAuthStore } from '../store/authStore';
 import { RootStackParamList } from './types';
+import { colors } from '../theme/colors';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -27,7 +28,7 @@ export const RootNavigator = () => {
           flex: 1,
           justifyContent: 'center',
           alignItems: 'center',
-          backgroundColor: '#FFFFF0',
+          backgroundColor: colors.background,
         }}
       >
         <ActivityIndicator size="large" color="#2CAEA6" />

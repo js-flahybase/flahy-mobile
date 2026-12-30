@@ -224,7 +224,7 @@ export const SchedulePickupScreen = () => {
     const today = getTodayString();
 
     return (
-        <ScreenWrapper className="flex-1 bg-[#FFFBE6]">
+        <ScreenWrapper className="flex-1 bg-background">
             <KeyboardAwareScrollView
                 contentContainerStyle={{ flexGrow: 1 }}
                 enableOnAndroid={true}

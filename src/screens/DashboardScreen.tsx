@@ -8,7 +8,7 @@ import {
   FileText,
   Package,
   Search,
-  ShoppingBag,
+  ShoppingCart,
   Sparkles,
   User,
   X,
@@ -19,6 +19,7 @@ import {
   Alert,
   Dimensions,
   Image,
+  Linking,
   PermissionsAndroid,
   Platform,
   RefreshControl,
@@ -32,10 +33,11 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { CustomAlert } from '../components/CustomAlert';
 import { DataList } from '../components/DataList';
 import { ScreenWrapper } from '../components/ScreenWrapper';
-import { SupplementIntakeModal } from '../components/SupplementIntakeModal';
+import { API_BASE_URL, WEB_APP_URL } from '../config';
 import { RootStackParamList } from '../navigation/types';
 import { userService } from '../services/userService';
 import { useAuthStore } from '../store/authStore';
+import { decodeFileName } from '../utils/fileUtils';
 import { colors } from '../theme/colors';
 
 const isConsentMissingError = (err: any) => {
@@ -64,8 +66,6 @@ export const DashboardScreen = () => {
   const [uploadedFiles, setUploadedFiles] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [isSupplementModalVisible, setIsSupplementModalVisible] =
-    useState(false);
   const [hasReport, setHasReport] = useState(false);
   const user = useAuthStore(state => state.user);
   const setUser = useAuthStore(state => state.setUser);
@@ -108,11 +108,11 @@ export const DashboardScreen = () => {
 
       const mappedFiles = list.map((file: any) => ({
         id: file.id,
-        name: file.file_name || file.clientName || 'Unknown',
+        name: decodeFileName(file.file_name) || file.clientName || 'Unknown',
         uri: file.report_url || file.filePath,
         // Original file via download endpoint (same as web app)
         originalUri: file.id
-          ? `https://api.flahyhealth.com/api/report/download-report/${file.id}`
+          ? `${API_BASE_URL}/api/report/download-report/${file.id}`
           : file.report_url || file.filePath,
         type:
           file.extname ||
@@ -218,7 +218,7 @@ export const DashboardScreen = () => {
       const sourceUri = file.originalUri || file.uri;
       const fullUri = sourceUri?.startsWith('http')
         ? sourceUri
-        : `https://api.flahyhealth.com${
+        : `${API_BASE_URL}${
             sourceUri?.startsWith('/') ? '' : '/'
           }${sourceUri}`;
 
@@ -339,7 +339,15 @@ export const DashboardScreen = () => {
 
         console.log('Selected Doc:', doc);
         // Client-side validation to match API requirements
-        const allowedExtensions = ['pdf', 'jpg', 'jpeg', 'png', 'dcm'];
+        const allowedExtensions = [
+          'pdf',
+          'jpg',
+          'jpeg',
+          'png',
+          'dcm',
+          'html',
+          'htm',
+        ];
         const extension = doc.name?.split('.').pop()?.toLowerCase();
         console.log('Detected Extension:', extension);
 
@@ -356,6 +364,8 @@ export const DashboardScreen = () => {
             doc.type ||
             (extension === 'pdf'
               ? 'application/pdf'
+              : extension === 'html' || extension === 'htm'
+              ? 'text/html'
               : 'application/octet-stream'),
           size: doc.size,
         };
@@ -563,6 +573,19 @@ export const DashboardScreen = () => {
             </TouchableOpacity>
           )} */}
 
+          {/* Order Flahy Assessment — shown only when has_order (from login) is false; hidden otherwise */}
+          {user?.has_order === false && (
+            <TouchableOpacity
+              onPress={() => Linking.openURL(WEB_APP_URL)}
+              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
+            >
+              <ShoppingCart size={20} color="white" />
+              <Text className="ml-2 text-base font-semibold text-white">
+                Personalized Assessment
+              </Text>
+            </TouchableOpacity>
+          )}
+
           {/* Action Grid */}
           <View
             style={{ flexDirection: 'row', gap: GRID_GAP, marginBottom: 32 }}
@@ -651,35 +674,6 @@ export const DashboardScreen = () => {
                 Camera
               </Text>
             </TouchableOpacity>
-
-            {/* Supplements (Intake Modal) — only show when user has a report */}
-            {hasReport && (
-              <TouchableOpacity
-                onPress={() => setIsSupplementModalVisible(true)}
-                style={{
-                  width: BTN_SIZE,
-                  height: BTN_SIZE,
-                  backgroundColor: colors.teal,
-                  borderRadius: 12,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <ShoppingBag size={28} color="white" />
-                <Text
-                  style={{
-                    color: 'white',
-                    fontWeight: '500',
-                    fontSize: 12,
-                    marginTop: 6,
-                  }}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  Supplements
-                </Text>
-              </TouchableOpacity>
-            )}
           </View>
 
           {/* My Data Section Header in White Card Area */}
@@ -705,14 +699,6 @@ export const DashboardScreen = () => {
           </View>
         </View>
       </ScrollView>
-
-      <SupplementIntakeModal
-        visible={isSupplementModalVisible}
-        onClose={() => setIsSupplementModalVisible(false)}
-        onSubmit={({ name, dob, phone, message }) => {
-          showAlert('Success', message, 'success');
-        }}
-      />
 
       <CustomAlert
         visible={alertConfig.visible}

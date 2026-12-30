@@ -2,6 +2,20 @@ import { Alert, Platform } from 'react-native';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { useAuthStore } from '../store/authStore';
 
+// React Native's multipart upload (Android's OkHttp networking layer) percent-encodes
+// spaces and other characters in the Content-Disposition filename it sends, so a report
+// uploaded as "blood report.html" reaches the backend - and comes back from every list
+// endpoint - as "blood%20report.html". Decode defensively wherever a server-provided
+// filename is shown so the user sees their original name again.
+export const decodeFileName = (name?: string | null): string => {
+    if (!name) return '';
+    try {
+        return decodeURIComponent(name);
+    } catch {
+        return name;
+    }
+};
+
 export const downloadAndOpenFile = async (url: string, fileName: string, mimeType: string = 'application/pdf') => {
     try {
         const token = useAuthStore.getState().token;
