@@ -14,13 +14,18 @@ interface AuthState {
   setUser: (user: any) => void;
   setLastKnownEmail: (email: string | null) => void;
   setLastKnownContact: (contact: string | null) => void;
-  logout: () => void;
+  // forgetChats: permanently delete this account's FlahyAI history from the
+  // device (account deletion). Otherwise it's kept for when they log back in.
+  logout: (opts?: { forgetChats?: boolean }) => void;
   isAuthenticated: boolean;
 }
 
+const accountId = (user: any): string | null =>
+  user?.id !== undefined && user?.id !== null ? String(user.id) : null;
+
 export const useAuthStore = create<AuthState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       token: null,
       user: null,
       lastKnownEmail: null,
@@ -28,16 +33,28 @@ export const useAuthStore = create<AuthState>()(
       _hasHydrated: false,
       isAuthenticated: false,
       setToken: (token) => set({ token, isAuthenticated: !!token }),
-      setUser: (user) => set({ user }),
+      setUser: (user) => {
+        // Login sets the user before the token, so "no token yet" = a real
+        // sign-in rather than a profile refresh of an existing session.
+        const freshLogin = !get().token;
+        set({ user });
+        const id = accountId(user);
+        if (id) useChatStore.getState().switchOwner(id, { freshLogin });
+      },
       setLastKnownEmail: (email) => set({ lastKnownEmail: email }),
       setLastKnownContact: (contact) => set({ lastKnownContact: contact }),
-      logout: () => {
+      logout: (opts) => {
         AsyncStorage.removeItem('flahy_ai_consent_accepted');
         // Reminders belong to the signed-in account; don't leave them behind.
         notifee.cancelAllNotifications().catch(() => {});
-        // FlahyAI chats are health conversations; they must not carry over
-        // to whoever logs in next on this device.
-        useChatStore.getState().clearAll();
+        // FlahyAI chats are health conversations: hide them from whoever logs
+        // in next, but keep them for this account (or erase on deletion).
+        const id = accountId(get().user);
+        if (opts?.forgetChats && id) {
+          useChatStore.getState().forgetAccount(id);
+        } else {
+          useChatStore.getState().signOut();
+        }
         set({
           token: null,
           user: null,
@@ -52,6 +69,12 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => AsyncStorage),
       onRehydrateStorage: () => () => {
         useAuthStore.setState({ _hasHydrated: true });
+        // App restarted with a saved session: show that account's chats.
+        const { token, user } = useAuthStore.getState();
+        const id = accountId(user);
+        if (token && id) {
+          useChatStore.getState().switchOwner(id, { freshLogin: false });
+        }
       },
       partialize: (state) => ({
         token: state.token,

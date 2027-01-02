@@ -16,10 +16,26 @@ export interface ChatThread {
   createdAt: number;
 }
 
+// A signed-out account's chats, kept on this device until they log back in.
+interface ArchivedChats {
+  threads: ChatThread[];
+  currentThreadId: string | null;
+}
+
+// On-device history limits, applied per account.
+const MAX_THREADS_PER_ACCOUNT = 50;
+const MAX_THREAD_AGE_MS = 90 * 24 * 60 * 60 * 1000; // 90 days
+
 interface ChatState {
+  // `threads` / `currentThreadId` are always the signed-in account's chats
+  // (the only ones the UI ever reads). Other accounts' chats sit in `archives`.
   threads: ChatThread[];
   currentThreadId: string | null;
   lastSyncedAt: number | null;
+  // Account the visible threads belong to. null = nobody signed in, or chats
+  // saved by an app version from before per-account history existed.
+  ownerId: string | null;
+  archives: Record<string, ArchivedChats>;
 
   // Thread actions
   createThread: () => string;
@@ -38,14 +54,42 @@ interface ChatState {
   markAsSynced: (ids: string[]) => void;
   syncToServer: () => Promise<void>;
 
-  // Wipes every thread - used on logout so the next account on this device
-  // never sees the previous user's health conversations.
-  clearAll: () => void;
+  // Per-account history. Health conversations must never be shown to a
+  // different account on the same device.
+  //   switchOwner - call when an account becomes active. Puts the previous
+  //     owner's chats away and brings this account's chats back. `freshLogin`
+  //     means a real sign-in (not an app restart with a saved session): chats
+  //     with no known owner are then discarded instead of adopted.
+  //   signOut     - put the current account's chats away; show nothing.
+  //   forgetAccount - permanently delete one account's chats (account deletion).
+  switchOwner: (userId: string, opts?: { freshLogin?: boolean }) => void;
+  signOut: () => void;
+  forgetAccount: (userId: string) => void;
 }
 
 function generateId(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
+
+// Newest first, at most MAX_THREADS_PER_ACCOUNT, nothing older than 90 days,
+// and no empty threads. Keeps a valid currentThreadId or falls back to null.
+function prune(chats: ArchivedChats): ArchivedChats {
+  const cutoff = Date.now() - MAX_THREAD_AGE_MS;
+  const threads = chats.threads
+    .filter(t => t.messages.length > 0 && t.createdAt >= cutoff)
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, MAX_THREADS_PER_ACCOUNT);
+  const currentThreadId = threads.some(t => t.id === chats.currentThreadId)
+    ? chats.currentThreadId
+    : null;
+  return { threads, currentThreadId };
+}
+
+// switchOwner can be called (from the auth store) before this store has
+// finished loading from disk; if so, apply it once loading completes so the
+// loaded data doesn't overwrite the switch.
+let hasHydrated = false;
+let pendingOwner: { userId: string; freshLogin: boolean } | null = null;
 
 export const useChatStore = create<ChatState>()(
   persist(
@@ -53,6 +97,8 @@ export const useChatStore = create<ChatState>()(
       threads: [],
       currentThreadId: null,
       lastSyncedAt: null,
+      ownerId: null,
+      archives: {},
 
       createThread: () => {
         const id = generateId();
@@ -152,24 +198,108 @@ export const useChatStore = create<ChatState>()(
         get().markAsSynced(unsynced.map(m => m.id));
       },
 
-      clearAll: () => {
-        set({ threads: [], currentThreadId: null, lastSyncedAt: null });
+      switchOwner: (userId, opts) => {
+        const freshLogin = !!opts?.freshLogin;
+        if (!hasHydrated) {
+          pendingOwner = { userId, freshLogin };
+          return;
+        }
+        const { ownerId, threads, currentThreadId, archives } = get();
+        if (ownerId === userId) return;
+
+        const nextArchives = { ...archives };
+        let visible: ArchivedChats;
+
+        if (ownerId === null && !freshLogin && threads.length > 0) {
+          // Chats saved before per-account history existed, found while this
+          // account's saved session was restored: they are this account's.
+          visible = { threads, currentThreadId };
+        } else {
+          // Put the previous owner's chats away (unowned ones are dropped:
+          // we can't know whose they were).
+          if (ownerId !== null) {
+            nextArchives[ownerId] = prune({ threads, currentThreadId });
+          }
+          visible = nextArchives[userId] ?? { threads: [], currentThreadId: null };
+        }
+        delete nextArchives[userId];
+
+        const restored = prune(visible);
+        set({
+          ownerId: userId,
+          threads: restored.threads,
+          currentThreadId: restored.currentThreadId,
+          archives: nextArchives,
+        });
+      },
+
+      signOut: () => {
+        pendingOwner = null;
+        const { ownerId, threads, currentThreadId, archives } = get();
+        const nextArchives = { ...archives };
+        if (ownerId !== null) {
+          nextArchives[ownerId] = prune({ threads, currentThreadId });
+        }
+        set({
+          ownerId: null,
+          threads: [],
+          currentThreadId: null,
+          lastSyncedAt: null,
+          archives: nextArchives,
+        });
+      },
+
+      forgetAccount: (userId) => {
+        const { ownerId, archives } = get();
+        const nextArchives = { ...archives };
+        delete nextArchives[userId];
+        set({
+          archives: nextArchives,
+          ...(ownerId === userId || ownerId === null
+            ? { ownerId: null, threads: [], currentThreadId: null, lastSyncedAt: null }
+            : {}),
+        });
       },
     }),
     {
       name: 'chat-storage',
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         threads: state.threads,
         currentThreadId: state.currentThreadId,
         lastSyncedAt: state.lastSyncedAt,
+        ownerId: state.ownerId,
+        archives: state.archives,
       }),
-      migrate: () => ({
-        threads: [],
-        currentThreadId: null,
-        lastSyncedAt: null,
-      }),
+      // v1 (no per-account history): keep the chats as unowned; switchOwner
+      // decides whether they belong to the account that's signed in.
+      migrate: (persisted: any, version) => {
+        if (version === 1 && persisted) {
+          return {
+            threads: Array.isArray(persisted.threads) ? persisted.threads : [],
+            currentThreadId: persisted.currentThreadId ?? null,
+            lastSyncedAt: persisted.lastSyncedAt ?? null,
+            ownerId: null,
+            archives: {},
+          };
+        }
+        return {
+          threads: [],
+          currentThreadId: null,
+          lastSyncedAt: null,
+          ownerId: null,
+          archives: {},
+        };
+      },
+      onRehydrateStorage: () => () => {
+        hasHydrated = true;
+        if (pendingOwner) {
+          const { userId, freshLogin } = pendingOwner;
+          pendingOwner = null;
+          useChatStore.getState().switchOwner(userId, { freshLogin });
+        }
+      },
     }
   )
 );
