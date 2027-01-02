@@ -25,7 +25,9 @@ react {
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
-    nodeExecutableAndArgs = ["/opt/homebrew/bin/node"]
+    //   Taken from the NODE_BINARY Gradle property so each machine can point at
+    //   its own node (override in ~/.gradle/gradle.properties); falls back to PATH.
+    nodeExecutableAndArgs = [project.findProperty("NODE_BINARY") ?: "node"]
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
