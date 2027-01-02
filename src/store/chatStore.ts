@@ -37,6 +37,10 @@ interface ChatState {
   getUnsyncedMessages: () => ChatMessage[];
   markAsSynced: (ids: string[]) => void;
   syncToServer: () => Promise<void>;
+
+  // Wipes every thread - used on logout so the next account on this device
+  // never sees the previous user's health conversations.
+  clearAll: () => void;
 }
 
 function generateId(): string {
@@ -146,6 +150,10 @@ export const useChatStore = create<ChatState>()(
         // TODO: POST unsynced messages to server
         // On success:
         get().markAsSynced(unsynced.map(m => m.id));
+      },
+
+      clearAll: () => {
+        set({ threads: [], currentThreadId: null, lastSyncedAt: null });
       },
     }),
     {

@@ -2,6 +2,7 @@ import notifee from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { useChatStore } from './chatStore';
 
 interface AuthState {
   token: string | null;
@@ -34,6 +35,9 @@ export const useAuthStore = create<AuthState>()(
         AsyncStorage.removeItem('flahy_ai_consent_accepted');
         // Reminders belong to the signed-in account; don't leave them behind.
         notifee.cancelAllNotifications().catch(() => {});
+        // FlahyAI chats are health conversations; they must not carry over
+        // to whoever logs in next on this device.
+        useChatStore.getState().clearAll();
         set({
           token: null,
           user: null,
