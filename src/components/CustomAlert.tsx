@@ -1,6 +1,7 @@
 import { AlertCircle, Check, X } from 'lucide-react-native';
 import React from 'react';
-import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from './AppText';
 import { colors } from '../theme/colors';
 
 interface CustomAlertProps {
@@ -27,9 +28,9 @@ export const CustomAlert = ({ visible, title, message, type = 'info', onClose }:
     const getColor = () => {
         switch (type) {
             case 'success':
-                return '#10B981'; // Green
+                return colors.secondary; // Green
             case 'error':
-                return '#EF4444'; // Red
+                return colors.error; // Red
             default:
                 return colors.primary; // Brand Color
         }
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
     alertContainer: {
-        backgroundColor: 'white',
+        backgroundColor: colors.card,
         width: '85%',
         borderRadius: 24,
         padding: 24,
@@ -122,8 +123,8 @@ const styles = StyleSheet.create({
     },
     button: {
         width: '100%',
-        paddingVertical: 14,
-        borderRadius: 12,
+        paddingVertical: 16,
+        borderRadius: 999,
         alignItems: 'center',
     },
     buttonText: {

@@ -14,21 +14,8 @@ import {
   X,
 } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Image,
-  Linking,
-  PermissionsAndroid,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, Image, Linking, PermissionsAndroid, Platform, RefreshControl, ScrollView, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { CustomAlert } from '../components/CustomAlert';
 import { DataList } from '../components/DataList';
@@ -482,9 +469,9 @@ export const DashboardScreen = () => {
             </View>
             <TouchableOpacity
               onPress={() => navigation.navigate('Settings')}
-              className="justify-center items-center w-12 h-12 rounded-full border bg-teal/10 border-teal/20"
+              className="justify-center items-center w-12 h-12 rounded-full border bg-primary/10 border-primary/20"
             >
-              <User size={24} color={colors.teal} />
+              <User size={24} color={colors.primary} />
             </TouchableOpacity>
           </View>
         </View>
@@ -495,9 +482,9 @@ export const DashboardScreen = () => {
         >
           <View
             style={{
-              backgroundColor: 'white',
+              backgroundColor: colors.card,
               borderWidth: 1,
-              borderColor: searchText ? colors.primary : '#E5E7EB',
+              borderColor: searchText ? colors.primary : colors.border,
               borderRadius: 16,
               height: 48,
               flexDirection: 'row',
@@ -541,12 +528,12 @@ export const DashboardScreen = () => {
 
         {/* Action Hero Section */}
         {/* Action Hero Section */}
-        <View className="bg-[#E2F1E6] rounded-t-[40px] px-6 pt-8 pb-10 -mb-10 min-h-[500px]">
+        <View className="bg-accent rounded-t-[40px] px-6 pt-8 pb-10 -mb-10 min-h-[500px]">
           {/* Schedule Blood Draw — only when the user can still book */}
           {user?.can_schedule_appointment !== false && (
             <TouchableOpacity
               onPress={() => navigation.navigate('SchedulePickup')}
-              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
+              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-full shadow-sm bg-primary active:opacity-90"
             >
               <Calendar size={20} color="white" />
               <Text className="ml-2 text-base font-semibold text-white">
@@ -558,10 +545,10 @@ export const DashboardScreen = () => {
           {hasReport && (
             <TouchableOpacity
               onPress={handleDownloadReport}
-              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
+              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-full bg-card active:opacity-80"
             >
-              <FileText size={20} color="white" />
-              <Text className="ml-2 text-base font-semibold text-white">
+              <FileText size={20} color={colors.primary} />
+              <Text className="ml-2 text-base font-semibold text-text-primary">
                 View Your Flahy Reports
               </Text>
             </TouchableOpacity>
@@ -571,7 +558,7 @@ export const DashboardScreen = () => {
           {/* {hasReport && (
             <TouchableOpacity
               onPress={() => navigation.navigate('Supplements')}
-              className="flex-row justify-center items-center mb-6 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
+              className="flex-row justify-center items-center mb-6 w-full h-14 rounded-full shadow-sm bg-primary active:opacity-90"
             >
               <Package size={20} color="white" />
               <Text className="ml-2 text-base font-semibold text-white">
@@ -584,7 +571,7 @@ export const DashboardScreen = () => {
           {user?.has_order === false && (
             <TouchableOpacity
               onPress={() => Linking.openURL(WEB_APP_URL)}
-              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-xl shadow-sm bg-teal active:opacity-90"
+              className="flex-row justify-center items-center mb-4 w-full h-14 rounded-full shadow-sm bg-primary active:opacity-90"
             >
               <ShoppingCart size={20} color="white" />
               <Text className="ml-2 text-base font-semibold text-white">
@@ -602,8 +589,8 @@ export const DashboardScreen = () => {
               style={{
                 width: BTN_SIZE,
                 height: BTN_SIZE,
-                backgroundColor: colors.teal,
-                borderRadius: 12,
+                backgroundColor: colors.primary,
+                borderRadius: 24,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
@@ -630,20 +617,20 @@ export const DashboardScreen = () => {
               style={{
                 width: BTN_SIZE,
                 height: BTN_SIZE,
-                backgroundColor: colors.teal,
-                borderRadius: 12,
+                backgroundColor: colors.card,
+                borderRadius: 24,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
               {isUploading ? (
-                <ActivityIndicator color="white" />
+                <ActivityIndicator color={colors.primary} />
               ) : (
-                <CloudUpload size={28} color="white" />
+                <CloudUpload size={28} color={colors.primary} />
               )}
               <Text
                 style={{
-                  color: 'white',
+                  color: colors['text-primary'],
                   fontWeight: '500',
                   fontSize: 12,
                   marginTop: 6,
@@ -661,16 +648,16 @@ export const DashboardScreen = () => {
               style={{
                 width: BTN_SIZE,
                 height: BTN_SIZE,
-                backgroundColor: colors.teal,
-                borderRadius: 12,
+                backgroundColor: colors.card,
+                borderRadius: 24,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Camera size={28} color="white" />
+              <Camera size={28} color={colors.primary} />
               <Text
                 style={{
-                  color: 'white',
+                  color: colors['text-primary'],
                   fontWeight: '500',
                   fontSize: 12,
                   marginTop: 6,

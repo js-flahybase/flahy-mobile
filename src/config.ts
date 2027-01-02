@@ -8,6 +8,10 @@ export const WEB_APP_URL = 'https://flahyhealth.com';
 // export const WEB_APP_URL = 'https://flahyhealth-app-dev-h0ezguhddjb6dpfk.centralindia-01.azurewebsites.net';
 export const API_TIMEOUT = 15000;
 
+// Backend route that stores a device's push token (POST { token, platform }).
+// Leave as null until the backend provides one; push registration is skipped.
+export const PUSH_REGISTER_DEVICE_ENDPOINT: string | null = null;
+
 export const patientApiRoutes = {
   reportList: '/api/report/report-list',
   // The listing the dashboard/FlahyAI use to decide "does this user have

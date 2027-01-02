@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleSheet, TextInputProps, View } from 'react-native';
+import { Text, TextInput } from './AppText';
 import { colors } from '../theme/colors';
 
 interface CustomInputProps extends TextInputProps {
@@ -18,7 +19,7 @@ export const CustomInput: React.FC<CustomInputProps> = ({
       {label && <Text style={styles.label}>{label}</Text>}
       <View style={[styles.inputContainer, error && styles.inputError]}>
         <TextInput
-          placeholderTextColor="#A0A0A0"
+          placeholderTextColor={colors['text-muted']}
           style={[styles.input, style]}
           {...props}
         />
@@ -39,16 +40,16 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   inputContainer: {
-    backgroundColor: 'white',
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: '#9CA3AF',
-    borderRadius: 12,
+    borderColor: colors['surface-strong'],
+    borderRadius: 16,
     height: 56,
     paddingHorizontal: 16,
     justifyContent: 'center',
   },
   inputError: {
-    borderColor: '#EF4444',
+    borderColor: colors.error,
   },
   input: {
     color: colors['text-primary'],
@@ -58,7 +59,7 @@ const styles = StyleSheet.create({
     margin: 0,
   },
   errorText: {
-    color: '#EF4444',
+    color: colors.error,
     fontSize: 12,
     marginTop: 4,
     marginLeft: 4,

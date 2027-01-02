@@ -12,23 +12,8 @@ import {
   X,
 } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Image,
-  KeyboardAvoidingView,
-  Linking,
-  Modal,
-  PermissionsAndroid,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Linking, Modal, PermissionsAndroid, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { Header } from '../components/Header';
@@ -359,6 +344,11 @@ function htmlToText(html: string): string {
 
 const AI_CONSENT_KEY = 'flahy_ai_consent_accepted';
 
+// Shared empty list for "no thread yet". A store selector must return the same
+// reference when nothing changed; a fresh `[]` each time makes React re-render
+// in a loop ("The result of getSnapshot should be cached").
+const NO_MESSAGES: never[] = [];
+
 // ---------------------------------------------------------------------------
 // FlahyAI backend client (session / upload / chat) - mirrors the web app's
 // src/hooks/useFlahyAiRuntime.js against the SAME flahybase-api-web-app
@@ -467,7 +457,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
   // ---- Store-backed state ----
   const storeMessages = useChatStore(s => {
     const thread = s.threads.find(t => t.id === s.currentThreadId);
-    return thread?.messages ?? [];
+    return thread?.messages ?? NO_MESSAGES;
   });
   const currentThreadId = useChatStore(s => s.currentThreadId);
   const {
@@ -1049,7 +1039,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
         <View
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         >
-          <ActivityIndicator size="large" color={colors.teal} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       </ScreenWrapper>
     );
@@ -1079,7 +1069,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                   marginBottom: 16,
                 }}
               >
-                <Shield size={30} color={colors.teal} />
+                <Shield size={30} color={colors.primary} />
               </View>
               <Text
                 style={{
@@ -1110,12 +1100,12 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
             {/* What data is shared */}
             <View
               style={{
-                backgroundColor: 'white',
+                backgroundColor: colors.card,
                 borderRadius: 16,
                 padding: 20,
                 marginBottom: 16,
                 borderWidth: 1,
-                borderColor: '#F3F4F6',
+                borderColor: colors.border,
               }}
             >
               <Text
@@ -1164,12 +1154,12 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
             {/* Who receives it */}
             <View
               style={{
-                backgroundColor: 'white',
+                backgroundColor: colors.card,
                 borderRadius: 16,
                 padding: 20,
                 marginBottom: 16,
                 borderWidth: 1,
-                borderColor: '#F3F4F6',
+                borderColor: colors.border,
               }}
             >
               <Text
@@ -1201,12 +1191,12 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
             {/* Purpose */}
             <View
               style={{
-                backgroundColor: 'white',
+                backgroundColor: colors.card,
                 borderRadius: 16,
                 padding: 20,
                 marginBottom: 16,
                 borderWidth: 1,
-                borderColor: '#F3F4F6',
+                borderColor: colors.border,
               }}
             >
               <Text
@@ -1253,12 +1243,12 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
             {/* Safeguards */}
             <View
               style={{
-                backgroundColor: 'white',
+                backgroundColor: colors.card,
                 borderRadius: 16,
                 padding: 20,
                 marginBottom: 24,
                 borderWidth: 1,
-                borderColor: '#F3F4F6',
+                borderColor: colors.border,
               }}
             >
               <Text
@@ -1298,7 +1288,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
               read our{' '}
               <Text
                 style={{
-                  color: colors.teal,
+                  color: colors.primary,
                   textDecorationLine: 'underline',
                 }}
                 onPress={() =>
@@ -1316,13 +1306,13 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
             <TouchableOpacity
               onPress={handleAcceptAIConsent}
               style={{
-                backgroundColor: colors.teal,
+                backgroundColor: colors.primary,
                 height: 56,
-                borderRadius: 14,
+                borderRadius: 999,
                 alignItems: 'center',
                 justifyContent: 'center',
                 marginBottom: 12,
-                shadowColor: colors.teal,
+                shadowColor: colors.primary,
                 shadowOffset: { width: 0, height: 2 },
                 shadowOpacity: 0.3,
                 shadowRadius: 4,
@@ -1338,11 +1328,11 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
               onPress={handleDeclineAIConsent}
               style={{
                 height: 56,
-                borderRadius: 14,
+                borderRadius: 999,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 1,
-                borderColor: '#E5E7EB',
+                borderColor: colors.border,
                 marginBottom: 40,
               }}
             >
@@ -1381,28 +1371,28 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                   style={sheetStyles.row}
                   onPress={() => closeSheetThen(handleCameraAttach)}
                 >
-                  <Camera size={22} color={colors.teal} />
+                  <Camera size={22} color={colors.primary} />
                   <Text style={sheetStyles.rowText}>Camera</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
                   onPress={() => closeSheetThen(handleGalleryAttach)}
                 >
-                  <ImageIcon size={22} color={colors.teal} />
+                  <ImageIcon size={22} color={colors.primary} />
                   <Text style={sheetStyles.rowText}>Photo Library</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
                   onPress={() => closeSheetThen(handleDocumentAttach)}
                 >
-                  <FileText size={22} color={colors.teal} />
+                  <FileText size={22} color={colors.primary} />
                   <Text style={sheetStyles.rowText}>Files</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={sheetStyles.row}
                   onPress={handleUploadedDataPress}
                 >
-                  <FolderOpen size={22} color={colors.teal} />
+                  <FolderOpen size={22} color={colors.primary} />
                   <Text style={sheetStyles.rowText}>Uploaded Data</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -1424,7 +1414,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                 </View>
                 {isLoadingUploads ? (
                   <ActivityIndicator
-                    color={colors.teal}
+                    color={colors.primary}
                     style={{ marginVertical: 32 }}
                   />
                 ) : uploadsError ? (
@@ -1457,9 +1447,9 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                           onPress={() => handleSelectUploadedFile(file)}
                         >
                           {isImage ? (
-                            <ImageIcon size={22} color={colors.teal} />
+                            <ImageIcon size={22} color={colors.primary} />
                           ) : (
-                            <FileText size={22} color={colors.teal} />
+                            <FileText size={22} color={colors.primary} />
                           )}
                           <View style={{ flex: 1 }}>
                             <Text style={sheetStyles.rowText} numberOfLines={1}>
@@ -1474,7 +1464,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                           {opening && (
                             <ActivityIndicator
                               size="small"
-                              color={colors.teal}
+                              color={colors.primary}
                             />
                           )}
                         </TouchableOpacity>
@@ -1537,7 +1527,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                         {item.isStreaming && !item.content && (
                           <ActivityIndicator
                             size="small"
-                            color={colors.teal}
+                            color={colors.primary}
                             style={{ marginTop: 4 }}
                           />
                         )}
@@ -1563,7 +1553,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                                 { marginBottom: item.content ? 8 : 0 },
                               ]}
                             >
-                              <FileText size={20} color={colors.teal} />
+                              <FileText size={20} color={colors.primary} />
                               <Text
                                 style={inputStyles.fileChipText}
                                 numberOfLines={1}
@@ -1603,7 +1593,7 @@ export const FlahyAIScreen = ({ navigation }: Props) => {
                       inputStyles.attachmentPreviewFile,
                     ]}
                   >
-                    <FileText size={24} color={colors.teal} />
+                    <FileText size={24} color={colors.primary} />
                     <Text style={inputStyles.attachmentPreviewFileText}>
                       {pendingAttachment.mediaType === 'text/html'
                         ? 'HTML'
@@ -1707,7 +1697,7 @@ const md = StyleSheet.create({
     color: colors['text-primary'],
   },
   link: {
-    color: colors.teal,
+    color: colors.primary,
     textDecorationLine: 'underline',
   },
   h1: {
@@ -1764,7 +1754,7 @@ const md = StyleSheet.create({
   blockquote: {
     backgroundColor: colors.surface,
     borderLeftWidth: 3,
-    borderLeftColor: colors.teal,
+    borderLeftColor: colors.primary,
     paddingLeft: 12,
     paddingVertical: 4,
     marginVertical: 4,
@@ -1804,7 +1794,7 @@ const sheetStyles = StyleSheet.create({
   backText: {
     fontSize: 15,
     fontWeight: '600',
-    color: colors.teal,
+    color: colors.primary,
     marginBottom: 8,
   },
   row: {
@@ -1886,14 +1876,14 @@ const inputStyles = StyleSheet.create({
     borderRadius: 10,
   },
   attachmentPreviewFile: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
   attachmentPreviewFileText: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#475569',
+    color: colors['text-secondary'],
     marginTop: 2,
   },
   fileChip: {
@@ -1904,12 +1894,12 @@ const inputStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
   },
   fileChipText: {
     flexShrink: 1,
     fontSize: 13,
-    color: '#0F172A',
+    color: colors['text-primary'],
   },
   attachmentRemoveBtn: {
     position: 'absolute',
@@ -1948,6 +1938,6 @@ const inputStyles = StyleSheet.create({
     backgroundColor: colors['surface-strong'],
   },
   sendBtnActive: {
-    backgroundColor: colors.teal,
+    backgroundColor: colors.primary,
   },
 });

@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import { Text } from './AppText';
 import { colors } from '../theme/colors';
 import { NotificationModal } from './NotificationModal';
 
@@ -23,7 +24,7 @@ export const Header = ({ showBack, onBack, title, subtitle, minimal }: HeaderPro
                 onPress={onBack}
                 className={minimal ? 'absolute left-3 z-10 p-2' : 'absolute left-5 z-10 p-2 rounded-full bg-gray-50 active:bg-gray-100'}
             >
-                <ChevronLeft size={minimal ? 28 : 24} color={minimal ? colors['text-primary'] : '#1f2937'} />
+                <ChevronLeft size={minimal ? 28 : 24} color={minimal ? colors['text-primary'] : colors['text-primary']} />
             </TouchableOpacity>
         )}
 

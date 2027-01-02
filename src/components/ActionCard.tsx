@@ -1,6 +1,7 @@
 import { LucideIcon } from 'lucide-react-native';
 import React from 'react';
-import { Image, ImageSourcePropType, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ImageSourcePropType, TouchableOpacity, View } from 'react-native';
+import { Text } from './AppText';
 import { colors } from '../theme/colors';
 
 interface ActionCardProps {
