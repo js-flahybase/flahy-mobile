@@ -1,6 +1,7 @@
 import { FileText, Filter, LayoutGrid, MoreHorizontal, Star } from 'lucide-react-native';
 import React, { useState } from 'react';
-import { Alert, Dimensions, FlatList, Image, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Dimensions, FlatList, Image, TouchableOpacity, View } from 'react-native';
+import { Text } from './AppText';
 import { colors } from '../theme/colors';
 
 type ViewMode = 'list' | 'grid';
@@ -52,7 +53,7 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
             activeOpacity={0.7}
         >
              {/* Card Image/Preview */}
-             <View className="w-full aspect-square bg-[#E5E7EB] rounded-xl mb-2 relative overflow-hidden items-center justify-center border border-gray-200">
+             <View className="w-full aspect-square bg-surface rounded-2xl mb-2 relative overflow-hidden items-center justify-center border border-gray-200">
                  {(item.type?.includes('image') || ['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(item.type?.toLowerCase())) ? (
                       <Image 
                         source={{ uri: item.uri }}
@@ -66,13 +67,13 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
                          <View className="absolute top-0 left-0 right-0 h-4 bg-red-50 rounded-t-sm items-center justify-center">
                               <Text className="text-[6px] font-bold text-red-500">PDF</Text>
                          </View>
-                         <FileText size={24} color="#EF4444" className="mt-2" />
+                         <FileText size={24} color={colors.error} className="mt-2" />
                          <View className="absolute bottom-2 w-10 h-0.5 bg-gray-100 rounded-full" />
                          <View className="absolute bottom-3 w-8 h-0.5 bg-gray-100 rounded-full" />
                      </View>
                  ) : (
                       // Generic File
-                      <FileText size={32} color="#9CA3AF" />
+                      <FileText size={32} color={colors['text-muted']} />
                  )}
                  {/* Star Icon Bottom Right */}
                  <View className="absolute bottom-2 right-2 p-1.5 bg-black/40 rounded-full">
@@ -98,7 +99,7 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
                      <Text className="text-text-primary text-sm font-medium" numberOfLines={1}>{item.name}</Text>
                  </View>
                  <TouchableOpacity onPress={() => handleOptions(item)}>
-                      <MoreHorizontal size={18} color="#9CA3AF" />
+                      <MoreHorizontal size={18} color={colors['text-muted']} />
                  </TouchableOpacity>
              </View>
              {/* Date/Size - Screenshot shows "Modified 29 sep 2022" with star? */}
@@ -107,8 +108,8 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
                  [Star] Modified 29 sep 2022
              */}
              <View className="flex-row items-center mt-0.5">
-                 <Star size={10} color="#9CA3AF" fill="#9CA3AF" className="mr-1" />
-                 <Text className="text-[#9CA3AF] text-xs ml-1">Modified {item.date ? new Date(item.date).toLocaleDateString() : '29 sep 2022'}</Text>
+                 <Star size={10} color={colors['text-muted']} fill={colors['text-muted']} className="mr-1" />
+                 <Text className="text-text-muted text-xs ml-1">Modified {item.date ? new Date(item.date).toLocaleDateString() : '29 sep 2022'}</Text>
              </View>
         </TouchableOpacity>
     );
@@ -145,13 +146,13 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
              <View className="flex-1">
                  <Text className="text-text-primary font-medium text-base mb-1">{item.name}</Text>
                  <View className="flex-row items-center">
-                     <Star size={12} color="#9CA3AF" fill="#9CA3AF" />
-                     <Text className="text-[#9CA3AF] text-sm ml-1.5">Modified {item.date ? new Date(item.date).toLocaleDateString() : '29 sep 2022'}</Text>
+                     <Star size={12} color={colors['text-muted']} fill={colors['text-muted']} />
+                     <Text className="text-text-muted text-sm ml-1.5">Modified {item.date ? new Date(item.date).toLocaleDateString() : '29 sep 2022'}</Text>
                  </View>
              </View>
 
              <TouchableOpacity onPress={() => handleOptions(item)} className="p-2">
-                 <MoreHorizontal size={20} color="#CBD5E1" />
+                 <MoreHorizontal size={20} color={colors['surface-strong']} />
              </TouchableOpacity>
          </TouchableOpacity>
     );
@@ -162,9 +163,9 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
                 setFilter(type);
                 setIsFilterOpen(false);
             }}
-            className={`px-4 py-3 border-b border-gray-50 last:border-0 ${filter === type ? 'bg-teal-50' : ''}`}
+            className={`px-4 py-3 border-b border-gray-50 last:border-0 ${filter === type ? 'bg-primary-soft' : ''}`}
         >
-            <Text className={`${filter === type ? 'text-teal font-bold' : 'text-text-primary'} text-sm`}>{label}</Text>
+            <Text className={`${filter === type ? 'text-primary font-bold' : 'text-text-primary'} text-sm`}>{label}</Text>
         </TouchableOpacity>
     );
 
@@ -187,7 +188,7 @@ export const DataList = ({ data, onDownload, onDelete, onPress, emptyMessage }: 
                      <View className="relative z-50">
                         <TouchableOpacity
                             onPress={() => setIsFilterOpen(!isFilterOpen)}
-                            className="bg-teal px-4 py-2 rounded-lg flex-row items-center"
+                            className="bg-primary px-4 py-2 rounded-full flex-row items-center"
                             activeOpacity={0.8}
                         >
                             {/* <Filter size={14} color="white" className="mr-2" /> */}

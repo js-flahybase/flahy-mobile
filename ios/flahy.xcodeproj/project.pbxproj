@@ -9,14 +9,19 @@
 /* Begin PBXBuildFile section */
 		0C80B921A6F3F58F76C31292 /* libPods-flahy.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-flahy.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		6C9486D9AACD4F36F52BEEBF /* Montserrat-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 10E84E27220F051F4B1A11A8 /* Montserrat-SemiBold.ttf */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		79DF479DB59A93414C1D157D /* WalletPassModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = E155AE361E719C41B1FA6A67 /* WalletPassModule.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		AD18E4002560A78F65D97CF8 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
+		D0DA6B0BCEB823CB33FEF294 /* Montserrat-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6FB873E58F9F1FCDC65CD42D /* Montserrat-Medium.ttf */; };
+		D1A312E36B408923D843522E /* Montserrat-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8E8C8D0C17541191E172D775 /* Montserrat-Regular.ttf */; };
 		D46A33CB925DAD1929669DF3 /* WalletPassModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 6906C8AA3EE7615F64E561F8 /* WalletPassModule.m */; };
+		E74F52EFE28E882162BE1E33 /* Montserrat-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F1F5A4204DBE16C51A940104 /* Montserrat-Bold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		10E84E27220F051F4B1A11A8 /* Montserrat-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Montserrat-SemiBold.ttf"; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* flahy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = flahy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = flahy/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = flahy/Info.plist; sourceTree = "<group>"; };
@@ -25,10 +30,13 @@
 		5709B34CF0A7D63546082F79 /* Pods-flahy.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-flahy.release.xcconfig"; path = "Target Support Files/Pods-flahy/Pods-flahy.release.xcconfig"; sourceTree = "<group>"; };
 		5DCACB8F33CDC322A6C60F78 /* libPods-flahy.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-flahy.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		6906C8AA3EE7615F64E561F8 /* WalletPassModule.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; name = WalletPassModule.m; path = flahy/WalletPassModule.m; sourceTree = "<group>"; };
+		6FB873E58F9F1FCDC65CD42D /* Montserrat-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Montserrat-Medium.ttf"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = flahy/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = flahy/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		8E8C8D0C17541191E172D775 /* Montserrat-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Montserrat-Regular.ttf"; sourceTree = "<group>"; };
 		E155AE361E719C41B1FA6A67 /* WalletPassModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WalletPassModule.swift; path = flahy/WalletPassModule.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		F1F5A4204DBE16C51A940104 /* Montserrat-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Montserrat-Bold.ttf"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -66,6 +74,18 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		646E28F3E303F76ECC146E2A /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				8E8C8D0C17541191E172D775 /* Montserrat-Regular.ttf */,
+				6FB873E58F9F1FCDC65CD42D /* Montserrat-Medium.ttf */,
+				10E84E27220F051F4B1A11A8 /* Montserrat-SemiBold.ttf */,
+				F1F5A4204DBE16C51A940104 /* Montserrat-Bold.ttf */,
+			);
+			name = Fonts;
+			path = ../src/assets/fonts;
+			sourceTree = "<group>";
+		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
@@ -81,6 +101,7 @@
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
+				646E28F3E303F76ECC146E2A /* Fonts */,
 			);
 			indentWidth = 2;
 			sourceTree = "<group>";
@@ -168,6 +189,10 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				AD18E4002560A78F65D97CF8 /* PrivacyInfo.xcprivacy in Resources */,
+				D1A312E36B408923D843522E /* Montserrat-Regular.ttf in Resources */,
+				D0DA6B0BCEB823CB33FEF294 /* Montserrat-Medium.ttf in Resources */,
+				6C9486D9AACD4F36F52BEEBF /* Montserrat-SemiBold.ttf in Resources */,
+				E74F52EFE28E882162BE1E33 /* Montserrat-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -285,7 +310,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 676SBB92TU;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = flahy/Info.plist;
@@ -296,7 +321,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.4;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -319,7 +344,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 676SBB92TU;
 				GCC_GENERATE_DEBUGGING_SYMBOLS = YES;
@@ -331,7 +356,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.4;
+				MARKETING_VERSION = 1.7.0;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",

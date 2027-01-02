@@ -1,6 +1,8 @@
+import { colors } from '../theme/colors';
 import { Calendar as CalendarIcon, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import { Text } from './AppText';
 import { Calendar, DateData } from 'react-native-calendars';
 import { userService } from '../services/userService';
 import { useAuthStore } from '../store/authStore';
@@ -142,7 +144,7 @@ export const SupplementIntakeModal: React.FC<SupplementIntakeModalProps> = ({ vi
                         onPress={onClose}
                         className="absolute top-4 right-4 z-10"
                     >
-                        <X size={24} color="#000" />
+                        <X size={24} color={colors['text-primary']} />
                     </TouchableOpacity>
 
                     {/* Header Text */}
@@ -165,34 +167,34 @@ export const SupplementIntakeModal: React.FC<SupplementIntakeModalProps> = ({ vi
 
                     {/* Date of Birth */}
                     <View className="mb-4 z-20">
-                        <Text style={{ color: '#1B2C3F', fontWeight: '500', fontSize: 16, marginBottom: 8 }}>Date of Birth</Text>
+                        <Text style={{ color: colors['text-primary'], fontWeight: '500', fontSize: 16, marginBottom: 8 }}>Date of Birth</Text>
                         <TouchableOpacity
                             onPress={() => setShowCalendar(!showCalendar)}
-                            className="flex-row items-center rounded-xl px-4 bg-white"
-                            style={{ height: 56, borderWidth: 1, borderColor: '#9CA3AF', borderRadius: 12 }}
+                            className="flex-row items-center rounded-2xl px-4 bg-white"
+                            style={{ height: 56, borderWidth: 1, borderColor: colors['surface-strong'], borderRadius: 16 }}
                         >
                             <Text className={`flex-1 text-base ${dob ? 'text-gray-800' : 'text-gray-400'}`}>
                                 {dob ? displayDate(dob) : 'Select Date'}
                             </Text>
-                            <CalendarIcon size={20} color="#000" />
+                            <CalendarIcon size={20} color={colors['text-primary']} />
                         </TouchableOpacity>
                         
                         {/* Inline Calendar Popover */}
                         {showCalendar && (
-                            <View className="absolute top-20 left-0 right-0 bg-white border border-gray-200 rounded-xl shadow-lg z-50 p-2">
+                            <View className="absolute top-20 left-0 right-0 bg-white border border-gray-200 rounded-2xl shadow-lg z-50 p-2">
                                 <Calendar
                                     current={dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? dob : undefined}
                                     markedDates={
                                         dob && /^\d{4}-\d{2}-\d{2}$/.test(dob) ? {
-                                            [dob]: { selected: true, selectedColor: '#4FB5B0' }
+                                            [dob]: { selected: true, selectedColor: colors.primary }
                                         } : undefined
                                     }
                                     onDayPress={onDayPress}
                                     maxDate={new Date().toISOString().split('T')[0]} // Past dates only for DOB
                                     theme={{
-                                        selectedDayBackgroundColor: '#4FB5B0',
-                                        todayTextColor: '#4FB5B0',
-                                        arrowColor: '#4FB5B0',
+                                        selectedDayBackgroundColor: colors.primary,
+                                        todayTextColor: colors.primary,
+                                        arrowColor: colors.primary,
                                     }}
                                 />
                             </View>
@@ -215,7 +217,7 @@ export const SupplementIntakeModal: React.FC<SupplementIntakeModalProps> = ({ vi
                     <TouchableOpacity
                         onPress={handleSave}
                         disabled={isLoading}
-                        className={`w-full py-4 rounded-xl items-center shadow-sm active:opacity-90 ${isLoading ? 'bg-gray-400' : 'bg-[#4FB5B0]'}`}
+                        className={`w-full py-4 rounded-full items-center shadow-sm active:opacity-90 ${isLoading ? 'bg-gray-400' : 'bg-primary'}`}
                     >
                         {isLoading ? (
                             <ActivityIndicator color="white" />

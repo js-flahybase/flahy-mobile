@@ -31,7 +31,7 @@ export const RootNavigator = () => {
           backgroundColor: colors.background,
         }}
       >
-        <ActivityIndicator size="large" color="#2CAEA6" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }

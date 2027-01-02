@@ -1,6 +1,7 @@
 import { ArrowLeft, Calendar, ChevronDown, ChevronRight, ExternalLink, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import WebView from 'react-native-webview';
 import { CustomInput } from '../components/CustomInput';
 import { ScreenWrapper } from '../components/ScreenWrapper';
@@ -169,7 +170,7 @@ export const SettingsScreen = () => {
                         setIsLoading(true);
                         try {
                             await userService.deleteAccount(user?.id);
-                            logout();
+                            logout({ forgetChats: true });
                         } catch (error: any) {
                             console.error('Delete account failed', error);
                             showAlert('Error', error.response?.data?.message || 'Failed to delete account', 'error');
@@ -187,7 +188,7 @@ export const SettingsScreen = () => {
             {/* Header */}
             <View style={{ paddingHorizontal: 24, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
                 <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <ArrowLeft size={24} color="#000" />
+                    <ArrowLeft size={24} color={colors['text-primary']} />
                 </TouchableOpacity>
                 <Text style={{ flex: 1, textAlign: 'center', fontSize: 18, fontWeight: 'bold', color: colors['text-primary'], marginRight: 24 }}>Account Settings</Text>
             </View>
@@ -195,7 +196,7 @@ export const SettingsScreen = () => {
             {/* Main Content Card (White with Top Radius) */}
             <View style={{
                 flex: 1,
-                backgroundColor: 'white',
+                backgroundColor: colors.card,
                 borderTopLeftRadius: 40,
                 borderTopRightRadius: 40,
                 paddingHorizontal: 24,
@@ -227,8 +228,8 @@ export const SettingsScreen = () => {
                                         <Text style={{ color: colors['text-primary'], fontWeight: '500', fontSize: 16 }}>Phone No.</Text>
                                      </View>
                                      <View style={{ flexDirection: 'row', gap: 12 }}>
-                                         <View style={{ flex: 1, backgroundColor: '#F3F4F6', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, height: 56, justifyContent: 'center', paddingHorizontal: 16 }}>
-                                             <Text style={{ color: '#A0A0A0', fontSize: 16, fontWeight: '500' }}>{phone}</Text>
+                                         <View style={{ flex: 1, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: 16, height: 56, justifyContent: 'center', paddingHorizontal: 16 }}>
+                                             <Text style={{ color: colors['text-muted'], fontSize: 16, fontWeight: '500' }}>{phone}</Text>
                                          </View>
                                      </View>
                                 </View>
@@ -245,9 +246,9 @@ export const SettingsScreen = () => {
                                             setShowDatePicker(true);
                                         }}
                                         activeOpacity={0.7}
-                                        style={{ backgroundColor: 'white', borderWidth: 1, borderColor: '#9CA3AF', borderRadius: 12, height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                                        style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors['surface-strong'], borderRadius: 16, height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
                                     >
-                                        <Text style={{ color: dob ? colors['text-primary'] : '#A0A0A0', fontSize: 16, fontWeight: '500' }}>{dob || 'Select date'}</Text>
+                                        <Text style={{ color: dob ? colors['text-primary'] : colors['text-muted'], fontSize: 16, fontWeight: '500' }}>{dob || 'Select date'}</Text>
                                         <Calendar size={20} color={colors['text-primary']} />
                                     </TouchableOpacity>
                                 </View>
@@ -258,9 +259,9 @@ export const SettingsScreen = () => {
                                     <TouchableOpacity
                                         onPress={() => setShowGenderPicker(true)}
                                         activeOpacity={0.7}
-                                        style={{ backgroundColor: 'white', borderWidth: 1, borderColor: '#9CA3AF', borderRadius: 12, height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
+                                        style={{ backgroundColor: colors.card, borderWidth: 1, borderColor: colors['surface-strong'], borderRadius: 16, height: 56, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
                                     >
-                                        <Text style={{ color: gender ? colors['text-primary'] : '#A0A0A0', fontSize: 16, fontWeight: '500', textTransform: 'capitalize' }}>{gender || 'Select gender'}</Text>
+                                        <Text style={{ color: gender ? colors['text-primary'] : colors['text-muted'], fontSize: 16, fontWeight: '500', textTransform: 'capitalize' }}>{gender || 'Select gender'}</Text>
                                         <ChevronDown size={20} color={colors['text-secondary']} />
                                     </TouchableOpacity>
                                 </View>
@@ -279,7 +280,7 @@ export const SettingsScreen = () => {
                             style={{
                                 backgroundColor: colors.primary,
                                 height: 56,
-                                borderRadius: 12,
+                                borderRadius: 999,
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 marginTop: 24,
@@ -349,14 +350,14 @@ export const SettingsScreen = () => {
                         <View style={{ marginTop: 24, gap: 12 }}>
                             <TouchableOpacity
                                 onPress={() => { setLegalModalTitle('Privacy Policy'); setLegalModalUrl(`${WEB_APP_URL}/privacy-policy-mobile`); }}
-                                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F9FAFB', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#F3F4F6' }}
+                                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.background, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border }}
                             >
                                 <Text style={{ fontSize: 15, fontWeight: '500', color: colors['text-primary'] }}>Privacy Policy</Text>
                                 <ChevronRight size={18} color={colors['text-secondary']} />
                             </TouchableOpacity>
                             <TouchableOpacity
                                 onPress={() => { setLegalModalTitle('Terms & Conditions'); setLegalModalUrl(`${WEB_APP_URL}/terms-condition`); }}
-                                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#F9FAFB', padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#F3F4F6' }}
+                                style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.background, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: colors.border }}
                             >
                                 <Text style={{ fontSize: 15, fontWeight: '500', color: colors['text-primary'] }}>Terms & Conditions</Text>
                                 <ChevronRight size={18} color={colors['text-secondary']} />
@@ -365,17 +366,17 @@ export const SettingsScreen = () => {
 
                         <TouchableOpacity
                             onPress={handleLogout}
-                            style={{ marginTop: 16, backgroundColor: '#FEF2F2', padding: 16, borderRadius: 16, alignItems: 'center', borderWidth: 1, borderColor: '#FEE2E2' }}
+                            style={{ marginTop: 16, backgroundColor: colors['error-soft'], padding: 16, borderRadius: 999, alignItems: 'center', borderWidth: 1, borderColor: colors['error-soft'] }}
                         >
-                            <Text style={{ color: '#EF4444', fontWeight: 'bold', fontSize: 16 }}>Log Out</Text>
+                            <Text style={{ color: colors.error, fontWeight: 'bold', fontSize: 16 }}>Log Out</Text>
                         </TouchableOpacity>
 
                         <TouchableOpacity
                             onPress={handleDeleteAccount}
                             disabled={isLoading}
-                            style={{ marginTop: 12, backgroundColor: '#FEF2F2', padding: 16, borderRadius: 16, alignItems: 'center', borderWidth: 1, borderColor: '#FCA5A5', marginBottom: 80, opacity: isLoading ? 0.7 : 1 }}
+                            style={{ marginTop: 12, backgroundColor: 'transparent', padding: 16, borderRadius: 999, alignItems: 'center', borderWidth: 1, borderColor: colors.error, marginBottom: 80, opacity: isLoading ? 0.7 : 1 }}
                         >
-                            <Text style={{ color: '#DC2626', fontWeight: 'bold', fontSize: 16 }}>Delete Account</Text>
+                            <Text style={{ color: colors.error, fontWeight: 'bold', fontSize: 16 }}>Delete Account</Text>
                         </TouchableOpacity>
 
                     </ScrollView>
@@ -385,8 +386,8 @@ export const SettingsScreen = () => {
             {/* Gender Picker Modal */}
             <Modal visible={showGenderPicker} transparent animationType="slide">
                 <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }} onPress={() => setShowGenderPicker(false)}>
-                    <Pressable style={{ backgroundColor: 'white', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 40 }}>
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
+                    <Pressable style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 40 }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                             <Text style={{ fontSize: 18, fontWeight: '600', color: colors['text-primary'] }}>Select Gender</Text>
                             <TouchableOpacity onPress={() => setShowGenderPicker(false)}>
                                 <Text style={{ fontSize: 16, color: colors['text-secondary'] }}>Cancel</Text>
@@ -403,8 +404,8 @@ export const SettingsScreen = () => {
                                     paddingHorizontal: 24,
                                     paddingVertical: 16,
                                     borderBottomWidth: 1,
-                                    borderBottomColor: '#F3F4F6',
-                                    backgroundColor: gender === option.toLowerCase() ? colors['green-light'] : 'white',
+                                    borderBottomColor: colors.border,
+                                    backgroundColor: gender === option.toLowerCase() ? colors['primary-soft'] : colors.card,
                                 }}
                             >
                                 <Text style={{
@@ -421,9 +422,9 @@ export const SettingsScreen = () => {
             {/* Date Picker Modal */}
             <Modal visible={showDatePicker} transparent animationType="slide">
                 <Pressable style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }} onPress={() => setShowDatePicker(false)}>
-                    <Pressable style={{ backgroundColor: 'white', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 40 }}>
+                    <Pressable style={{ backgroundColor: colors.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 40 }}>
                         {/* Header */}
-                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                             <TouchableOpacity onPress={() => setShowDatePicker(false)}>
                                 <Text style={{ fontSize: 16, color: colors['text-secondary'] }}>Cancel</Text>
                             </TouchableOpacity>
@@ -450,7 +451,7 @@ export const SettingsScreen = () => {
                                         <TouchableOpacity
                                             key={d}
                                             onPress={() => setTempDay(d)}
-                                            style={{ paddingVertical: 10, alignItems: 'center', backgroundColor: tempDay === d ? colors['green-light'] : 'transparent', borderRadius: 8, marginHorizontal: 4 }}
+                                            style={{ paddingVertical: 10, alignItems: 'center', backgroundColor: tempDay === d ? colors['primary-soft'] : 'transparent', borderRadius: 8, marginHorizontal: 4 }}
                                         >
                                             <Text style={{ fontSize: 18, fontWeight: tempDay === d ? '700' : '400', color: tempDay === d ? colors.primary : colors['text-primary'] }}>{d}</Text>
                                         </TouchableOpacity>
@@ -466,7 +467,7 @@ export const SettingsScreen = () => {
                                         <TouchableOpacity
                                             key={m}
                                             onPress={() => setTempMonth(i)}
-                                            style={{ paddingVertical: 10, alignItems: 'center', backgroundColor: tempMonth === i ? colors['green-light'] : 'transparent', borderRadius: 8, marginHorizontal: 4 }}
+                                            style={{ paddingVertical: 10, alignItems: 'center', backgroundColor: tempMonth === i ? colors['primary-soft'] : 'transparent', borderRadius: 8, marginHorizontal: 4 }}
                                         >
                                             <Text style={{ fontSize: 18, fontWeight: tempMonth === i ? '700' : '400', color: tempMonth === i ? colors.primary : colors['text-primary'] }}>{m}</Text>
                                         </TouchableOpacity>
@@ -482,7 +483,7 @@ export const SettingsScreen = () => {
                                         <TouchableOpacity
                                             key={y}
                                             onPress={() => setTempYear(y)}
-                                            style={{ paddingVertical: 10, alignItems: 'center', backgroundColor: tempYear === y ? colors['green-light'] : 'transparent', borderRadius: 8, marginHorizontal: 4 }}
+                                            style={{ paddingVertical: 10, alignItems: 'center', backgroundColor: tempYear === y ? colors['primary-soft'] : 'transparent', borderRadius: 8, marginHorizontal: 4 }}
                                         >
                                             <Text style={{ fontSize: 18, fontWeight: tempYear === y ? '700' : '400', color: tempYear === y ? colors.primary : colors['text-primary'] }}>{y}</Text>
                                         </TouchableOpacity>
@@ -496,8 +497,8 @@ export const SettingsScreen = () => {
 
             {/* Legal Document Modal */}
             <Modal visible={!!legalModalUrl} animationType="slide" presentationStyle="pageSheet">
-                <View style={{ flex: 1, backgroundColor: 'white', paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
+                <View style={{ flex: 1, backgroundColor: colors.card, paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                         <Text style={{ fontSize: 17, fontWeight: '600', color: colors['text-primary'] }}>{legalModalTitle}</Text>
                         <TouchableOpacity onPress={() => setLegalModalUrl(null)} style={{ padding: 4 }}>
                             <X size={24} color={colors['text-secondary']} />
@@ -613,21 +614,21 @@ export const ConsentRequiredScreen = () => {
                 contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24 }}
                 showsVerticalScrollIndicator={false}
             >
-                <View style={{ backgroundColor: 'white', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', overflow: 'hidden' }}>
+                <View style={{ backgroundColor: colors.card, borderRadius: 16, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
                     <View style={{ flexDirection: 'row' }}>
                         <TouchableOpacity
                             onPress={() => setShowWeb('terms')}
-                            style={{ flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: showWeb === 'terms' ? '#E7F6F5' : 'white' }}
+                            style={{ flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: showWeb === 'terms' ? colors['primary-soft'] : colors.card }}
                         >
-                            <Text style={{ color: showWeb === 'terms' ? colors.teal : colors['text-secondary'], fontWeight: '600' }}>
+                            <Text style={{ color: showWeb === 'terms' ? colors.primary : colors['text-secondary'], fontWeight: '600' }}>
                                 Terms
                             </Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             onPress={() => setShowWeb('privacy')}
-                            style={{ flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: showWeb === 'privacy' ? '#E7F6F5' : 'white' }}
+                            style={{ flex: 1, paddingVertical: 12, alignItems: 'center', backgroundColor: showWeb === 'privacy' ? colors['primary-soft'] : colors.card }}
                         >
-                            <Text style={{ color: showWeb === 'privacy' ? colors.teal : colors['text-secondary'], fontWeight: '600' }}>
+                            <Text style={{ color: showWeb === 'privacy' ? colors.primary : colors['text-secondary'], fontWeight: '600' }}>
                                 Privacy
                             </Text>
                         </TouchableOpacity>
@@ -639,7 +640,7 @@ export const ConsentRequiredScreen = () => {
                             startInLoadingState
                             renderLoading={() => (
                                 <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-                                    <ActivityIndicator size="large" color={colors.teal} />
+                                    <ActivityIndicator size="large" color={colors.primary} />
                                 </View>
                             )}
                         />
@@ -650,8 +651,8 @@ export const ConsentRequiredScreen = () => {
                     onPress={() => Linking.openURL(webUrl)}
                     style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 16 }}
                 >
-                    <ExternalLink size={16} color={colors.teal} />
-                    <Text style={{ color: colors.teal, marginLeft: 8, fontWeight: '600' }}>
+                    <ExternalLink size={16} color={colors.primary} />
+                    <Text style={{ color: colors.primary, marginLeft: 8, fontWeight: '600' }}>
                         Open in browser
                     </Text>
                 </TouchableOpacity>
@@ -666,8 +667,8 @@ export const ConsentRequiredScreen = () => {
                         height: 20,
                         borderRadius: 4,
                         borderWidth: 1,
-                        borderColor: termsAccepted ? colors.teal : '#9CA3AF',
-                        backgroundColor: termsAccepted ? colors.teal : 'white',
+                        borderColor: termsAccepted ? colors.primary : colors['text-muted'],
+                        backgroundColor: termsAccepted ? colors.primary : colors.card,
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginRight: 12
@@ -683,9 +684,9 @@ export const ConsentRequiredScreen = () => {
                     onPress={handleAccept}
                     disabled={isSaving}
                     style={{
-                        backgroundColor: '#2CAEA6',
+                        backgroundColor: colors.primary,
                         height: 56,
-                        borderRadius: 12,
+                        borderRadius: 999,
                         alignItems: 'center',
                         justifyContent: 'center',
                         marginTop: 20,

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react-native';
 import React from 'react';
-import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Modal, ScrollView, TouchableOpacity, View } from 'react-native';
+import { Text } from './AppText';
 import { colors } from '../theme/colors';
 
 interface NotificationModalProps {
@@ -47,8 +48,8 @@ export const NotificationModal = ({ visible, onClose }: NotificationModalProps) 
 
                     <ScrollView className="flex-1 px-4 pt-4">
                         {NOTIFICATIONS.map((item) => (
-                            <View key={item.id} className="bg-card p-4 rounded-lg mb-3 border border-gray-100 shadow-sm flex-row items-start">
-                                <View className="w-2 h-2 rounded-full bg-teal mt-2 mr-3" />
+                            <View key={item.id} className="bg-card p-4 rounded-2xl mb-3 border border-gray-100 shadow-sm flex-row items-start">
+                                <View className="w-2 h-2 rounded-full bg-primary mt-2 mr-3" />
                                 <View className="flex-1">
                                     <Text className="font-semibold text-text-primary mb-1">{item.title}</Text>
                                     <Text className="text-text-secondary text-sm leading-5 mb-2">{item.message}</Text>

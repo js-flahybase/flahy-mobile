@@ -16,7 +16,7 @@ export const TabNavigator = () => {
             tabBarActiveTintColor: colors.primary,
             tabBarInactiveTintColor: colors['text-secondary'],
             tabBarStyle: {
-                borderTopColor: '#E0E7ED',
+                borderTopColor: colors.border,
                 paddingTop: 5,
             }
         }}

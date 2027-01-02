@@ -1,18 +1,8 @@
 import { CameraRoll } from '@react-native-camera-roll/camera-roll';
 import { ArrowLeft, FileText, Printer, Share2 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-    ActivityIndicator,
-    Alert,
-    Dimensions,
-    PermissionsAndroid,
-    Platform,
-    Share,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, PermissionsAndroid, Platform, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/AppText';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import FastImage from 'react-native-fast-image';
 import Pdf from 'react-native-pdf';
@@ -575,7 +565,7 @@ const s = StyleSheet.create({
         marginBottom: 24,
     },
     retryBtn: {
-        backgroundColor: colors.teal,
+        backgroundColor: colors.primary,
         paddingHorizontal: 32,
         paddingVertical: 12,
         borderRadius: 12,

@@ -1,5 +1,7 @@
+import { colors } from '../theme/colors';
 import React from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
+import { Text } from './AppText';
 
 interface TabSwitcherProps {
   tabs: string[];
@@ -13,7 +15,7 @@ export const TabSwitcher: React.FC<TabSwitcherProps> = ({
   onTabChange 
 }) => {
   return (
-    <View style={{ backgroundColor: '#E5E7EB', borderRadius: 12, padding: 4, flexDirection: 'row', height: 48, marginBottom: 24 }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: 999, padding: 4, flexDirection: 'row', height: 48, marginBottom: 24 }}>
       {tabs.map((tab) => {
         const isActive = activeTab === tab;
         return (
@@ -24,8 +26,8 @@ export const TabSwitcher: React.FC<TabSwitcherProps> = ({
               flex: 1,
               alignItems: 'center',
               justifyContent: 'center',
-              borderRadius: 8,
-              backgroundColor: isActive ? '#2CAEA6' : 'transparent', // Using teal hex from previous files
+              borderRadius: 999,
+              backgroundColor: isActive ? colors.primary : 'transparent',
               shadowColor: isActive ? '#000' : undefined,
               shadowOffset: isActive ? { width: 0, height: 1 } : undefined,
               shadowOpacity: isActive ? 0.1 : undefined,
@@ -37,7 +39,7 @@ export const TabSwitcher: React.FC<TabSwitcherProps> = ({
               style={{
                 fontWeight: '500',
                 fontSize: 14,
-                color: isActive ? 'white' : '#6C7074' // text-secondary
+                color: isActive ? colors['on-primary'] : colors['text-secondary']
               }}
             >
               {tab}

@@ -1,12 +1,15 @@
+import { colors } from '../theme/colors';
 import { useNavigation } from '@react-navigation/native';
 import { ArrowLeft, Clock } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { Calendar, DateData, LocaleConfig } from 'react-native-calendars';
 import DatePicker from 'react-native-date-picker';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { CustomAlert } from '../components/CustomAlert';
 import { ScreenWrapper } from '../components/ScreenWrapper';
+import { scheduleBloodDrawReminders } from '../services/notificationService';
 import { userService } from '../services/userService';
 import { useAuthStore } from '../store/authStore';
 
@@ -212,7 +215,20 @@ export const SchedulePickupScreen = () => {
                  }
             }
 
-            showAlert("Blood Draw Scheduled", `Blood draw scheduled for ${selectedDate} at ${time}. Our team will contact you shortly.`, 'success');
+            // Reminders are a nice-to-have: a failure here must not turn a
+            // successful booking into an error.
+            let remindersSet = 0;
+            try {
+                remindersSet = await scheduleBloodDrawReminders(selectedDate, time);
+            } catch (err) {
+                console.error("Failed to schedule blood draw reminders", err);
+            }
+
+            showAlert(
+                "Blood Draw Scheduled",
+                `Blood draw scheduled for ${selectedDate} at ${time}. Our team will contact you shortly.${remindersSet > 0 ? " We'll remind you before your appointment." : ''}`,
+                'success',
+            );
         } catch (error: any) {
             console.error("Blood draw scheduling failed", error);
             showAlert("Error", error.response?.data?.message || "Failed to schedule blood draw. Please try again.", 'error');
@@ -236,9 +252,9 @@ export const SchedulePickupScreen = () => {
                         onPress={() => navigation.goBack()}
                         className="p-2 -ml-2 rounded-full active:bg-gray-100"
                     >
-                        <ArrowLeft size={24} color="#2F2F2F" />
+                        <ArrowLeft size={24} color={colors['text-primary']} />
                     </TouchableOpacity>
-                    <Text className="text-xl font-bold text-[#2F2F2F] ml-2">Schedule Blood Draw</Text>
+                    <Text className="text-xl font-bold text-text-primary ml-2">Schedule Blood Draw</Text>
                 </View>
 
                 <View className="flex-1 px-6 pt-4 pb-10">
@@ -246,7 +262,7 @@ export const SchedulePickupScreen = () => {
                         Please select a date and a 30-minute slot (7:00 AM – 6:00 PM, Monday to Sunday).
                     </Text>
 
-                    <View className="bg-white rounded-2xl shadow-sm overflow-hidden p-4">
+                    <View className="bg-white rounded-3xl shadow-sm overflow-hidden p-4">
                         <Calendar
                             current={today}
                             minDate={today}
@@ -258,23 +274,23 @@ export const SchedulePickupScreen = () => {
                             firstDay={1}
                             enableSwipeMonths={true}
                             theme={{
-                                backgroundColor: '#ffffff',
-                                calendarBackground: '#ffffff',
-                                textSectionTitleColor: '#b6c1cd',
-                                selectedDayBackgroundColor: '#4FB5B0',
-                                selectedDayTextColor: '#ffffff',
-                                todayTextColor: '#4FB5B0',
-                                dayTextColor: '#2d4150',
-                                textDisabledColor: '#d9e1e8',
-                                dotColor: '#00adf5',
-                                selectedDotColor: '#ffffff',
-                                arrowColor: '#4FB5B0',
-                                disabledArrowColor: '#d9e1e8',
-                                monthTextColor: '#2F2F2F',
-                                indicatorColor: '#4FB5B0',
-                                textDayFontFamily: 'System',
-                                textMonthFontFamily: 'System',
-                                textDayHeaderFontFamily: 'System',
+                                backgroundColor: colors.card,
+                                calendarBackground: colors.card,
+                                textSectionTitleColor: colors['text-muted'],
+                                selectedDayBackgroundColor: colors.primary,
+                                selectedDayTextColor: colors.card,
+                                todayTextColor: colors.primary,
+                                dayTextColor: colors['text-primary'],
+                                textDisabledColor: colors['surface-strong'],
+                                dotColor: colors.primary,
+                                selectedDotColor: colors.card,
+                                arrowColor: colors.primary,
+                                disabledArrowColor: colors['surface-strong'],
+                                monthTextColor: colors['text-primary'],
+                                indicatorColor: colors.primary,
+                                textDayFontFamily: 'Montserrat',
+                                textMonthFontFamily: 'Montserrat',
+                                textDayHeaderFontFamily: 'Montserrat',
                                 textDayFontWeight: '400',
                                 textMonthFontWeight: 'bold',
                                 textDayHeaderFontWeight: '500',
@@ -289,7 +305,7 @@ export const SchedulePickupScreen = () => {
                     </View>
 
                     {selectedDate ? (
-                        <Text className="text-center text-[#4FB5B0] font-medium mt-3">
+                        <Text className="text-center text-primary font-medium mt-3">
                             Selected date: {formatSelectedDate(selectedDate)}
                         </Text>
                     ) : null}
@@ -298,12 +314,12 @@ export const SchedulePickupScreen = () => {
                         <Text className="text-gray-700 font-medium mb-2">Preferred Time Slot</Text>
                         <TouchableOpacity
                             onPress={openTimePicker}
-                            className="bg-white p-4 rounded-xl shadow-sm flex-row items-center justify-between"
+                            className="bg-white p-4 rounded-2xl shadow-sm flex-row items-center justify-between"
                         >
-                            <Text className={time ? 'text-[#2F2F2F]' : 'text-[#9CA3AF]'}>
+                            <Text className={time ? 'text-text-primary' : 'text-text-muted'}>
                                 {time || 'e.g. 10:00 AM - 10:30 AM'}
                             </Text>
-                            <Clock size={20} color="#6B7280" />
+                            <Clock size={20} color={colors['text-secondary']} />
                         </TouchableOpacity>
 
                         {timeBounds ? (
@@ -324,9 +340,9 @@ export const SchedulePickupScreen = () => {
                     <View className="mb-6">
                         <Text className="text-gray-700 font-medium mb-2">Blood Draw Address</Text>
                         <TextInput
-                            className="bg-white p-4 rounded-xl text-[#2F2F2F] shadow-sm min-h-[100px]"
+                            className="bg-white p-4 rounded-2xl text-text-primary shadow-sm min-h-[100px]"
                             placeholder="Enter full address"
-                            placeholderTextColor="#9CA3AF"
+                            placeholderTextColor={colors['text-muted']}
                             multiline
                             textAlignVertical="top"
                             value={address}
@@ -337,7 +353,7 @@ export const SchedulePickupScreen = () => {
                     <View className="mt-2 mb-10">
                          <TouchableOpacity
                             onPress={handleConfirm}
-                            className={`w-full py-4 rounded-xl items-center shadow-sm ${selectedDate && time && address && !isLoading ? 'bg-[#4FB5B0]' : 'bg-gray-300'}`}
+                            className={`w-full py-4 rounded-full items-center shadow-sm ${selectedDate && time && address && !isLoading ? 'bg-primary' : 'bg-gray-300'}`}
                             disabled={!selectedDate || !time || !address || isLoading}
                         >
                             {isLoading ? (
