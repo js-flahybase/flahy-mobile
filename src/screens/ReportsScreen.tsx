@@ -1,7 +1,8 @@
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Wallet, X } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Linking, NativeModules, Platform, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Linking, NativeModules, Platform, TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/AppText';
 import { ScreenWrapper } from '../components/ScreenWrapper';
 import { API_BASE_URL } from '../config';
 import { RootStackParamList } from '../navigation/types';
@@ -234,7 +235,7 @@ export const ReportsScreen = ({ navigation }: ReportsScreenProps) => {
                     onPress={() => toggleExpand(item.id)}
                     className="flex-row items-center p-5"
                 >
-                    <View className="w-12 h-12 rounded-full bg-[#FFF9C4] items-center justify-center mr-4">
+                    <View className="w-12 h-12 rounded-full bg-primary-soft items-center justify-center mr-4">
                          {/* Circle Icon Placeholder */}
                     </View>
                     <View className="flex-1">
@@ -263,14 +264,14 @@ export const ReportsScreen = ({ navigation }: ReportsScreenProps) => {
                         <View className="flex-row gap-4">
                             <TouchableOpacity
                                 onPress={() => handleView(item)}
-                                className="flex-1 bg-teal py-3 rounded-xl items-center justify-center shadow-sm active:opacity-90"
+                                className="flex-1 bg-primary py-3 rounded-full items-center justify-center shadow-sm active:opacity-90"
                             >
                                 <Text className="text-white font-medium text-sm">View</Text>
                             </TouchableOpacity>
                             {/* Download disabled: reports are view-only inside the app */}
                             {/* <TouchableOpacity
                                 onPress={() => handleDownload(item)}
-                                className="flex-1 bg-teal py-3 rounded-xl items-center justify-center shadow-sm active:opacity-90"
+                                className="flex-1 bg-primary py-3 rounded-full items-center justify-center shadow-sm active:opacity-90"
                             >
                                 <Text className="text-white font-medium text-sm">Download</Text>
                             </TouchableOpacity> */}
@@ -279,7 +280,7 @@ export const ReportsScreen = ({ navigation }: ReportsScreenProps) => {
                             <TouchableOpacity
                                 onPress={() => handleAddToWallet(item)}
                                 disabled={walletLoadingId === item.id}
-                                className="flex-row gap-2 mt-3 bg-teal py-3 rounded-xl items-center justify-center shadow-sm active:opacity-90"
+                                className="flex-row gap-2 mt-3 bg-primary py-3 rounded-full items-center justify-center shadow-sm active:opacity-90"
                             >
                                 {walletLoadingId === item.id ? (
                                     <ActivityIndicator color="white" size="small" />

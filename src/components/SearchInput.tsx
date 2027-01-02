@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react-native';
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
+import { TextInput } from './AppText';
 import { colors } from '../theme/colors';
 
 interface SearchInputProps {

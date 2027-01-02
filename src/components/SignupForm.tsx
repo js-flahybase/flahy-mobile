@@ -1,6 +1,8 @@
+import { colors } from '../theme/colors';
 import { ChevronDown, X } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Platform, ScrollView, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from './AppText';
 import WebView from 'react-native-webview';
 import { WEB_APP_URL } from '../config';
 import { CountryCode, isValidPhoneNumber, validatePhoneNumberLength } from 'libphonenumber-js';
@@ -96,8 +98,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                         value={firstName}
                         onChangeText={setFirstName}
                         placeholder="John"
-                        className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
-                        placeholderTextColor="#9CA3AF"
+                        className="bg-white border border-gray-300 rounded-2xl px-4 h-12 text-text-primary"
+                        placeholderTextColor={colors['text-muted']}
                     />
                 </View>
 
@@ -108,8 +110,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                         value={middleName}
                         onChangeText={setMiddleName}
                         placeholder="Enter Middle Name"
-                        className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
-                        placeholderTextColor="#9CA3AF"
+                        className="bg-white border border-gray-300 rounded-2xl px-4 h-12 text-text-primary"
+                        placeholderTextColor={colors['text-muted']}
                     />
                 </View>
 
@@ -120,8 +122,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                         value={lastName}
                         onChangeText={setLastName}
                         placeholder="Carter"
-                        className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
-                        placeholderTextColor="#9CA3AF"
+                        className="bg-white border border-gray-300 rounded-2xl px-4 h-12 text-text-primary"
+                        placeholderTextColor={colors['text-muted']}
                     />
                 </View>
 
@@ -133,8 +135,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                         onChangeText={setEmail}
                         placeholder="john.carter@gmail.com"
                         keyboardType="email-address"
-                        className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
-                        placeholderTextColor="#9CA3AF"
+                        className="bg-white border border-gray-300 rounded-2xl px-4 h-12 text-text-primary"
+                        placeholderTextColor={colors['text-muted']}
                         autoCapitalize="none"
                     />
                 </View>
@@ -145,7 +147,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                         <Text className="text-text-primary font-medium mb-1.5 ml-1">Country Code</Text>
                         <TouchableOpacity
                             onPress={() => setCountryModalVisible(true)}
-                            className="bg-white border border-gray-300 rounded-xl px-3 h-12 flex-row items-center justify-between"
+                            className="bg-white border border-gray-300 rounded-2xl px-3 h-12 flex-row items-center justify-between"
                         >
                              <Text className="text-text-primary">{countryCode}</Text>
                              <ChevronDown size={16} color="gray" />
@@ -158,8 +160,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                             onChangeText={handlePhoneChange}
                             placeholder="123456789"
                             keyboardType="phone-pad"
-                            className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
-                            placeholderTextColor="#9CA3AF"
+                            className="bg-white border border-gray-300 rounded-2xl px-4 h-12 text-text-primary"
+                            placeholderTextColor={colors['text-muted']}
                         />
                         {!!phoneError && <Text className="text-red-500 text-xs mt-1 ml-1">{phoneError}</Text>}
                     </View>
@@ -171,13 +173,13 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                     <View className="flex-row gap-3">
                         <TouchableOpacity
                             onPress={() => { setLegalModalTitle('Terms & Conditions'); setLegalModalUrl(`${WEB_APP_URL}/terms-condition`); }}
-                            className="flex-1 bg-white border border-gray-300 rounded-xl py-3 items-center"
+                            className="flex-1 bg-surface border border-border rounded-full py-3 items-center"
                         >
                             <Text className="text-primary font-semibold text-sm">Terms & Conditions</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                             onPress={() => { setLegalModalTitle('Privacy Policy'); setLegalModalUrl(`${WEB_APP_URL}/privacy-policy-mobile`); }}
-                            className="flex-1 bg-white border border-gray-300 rounded-xl py-3 items-center"
+                            className="flex-1 bg-surface border border-border rounded-full py-3 items-center"
                         >
                             <Text className="text-primary font-semibold text-sm">Privacy Policy</Text>
                         </TouchableOpacity>
@@ -189,7 +191,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                     className="flex-row items-center mt-2"
                     onPress={() => setTermsAccepted(!termsAccepted)}
                 >
-                    <View className={`w-5 h-5 rounded border mr-2 items-center justify-center ${termsAccepted ? 'bg-teal border-teal' : 'bg-white border-gray-400'}`}>
+                    <View className={`w-5 h-5 rounded border mr-2 items-center justify-center ${termsAccepted ? 'bg-primary border-primary' : 'bg-white border-gray-400'}`}>
                         {termsAccepted && <Text className="text-white text-xs">✓</Text>}
                     </View>
                     <Text className="text-text-secondary text-xs flex-1">
@@ -201,7 +203,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                 <TouchableOpacity 
                     onPress={handleContinue}
                     disabled={isLoading}
-                    className="h-14 bg-[#2CAEA6] rounded-xl items-center justify-center mt-6 active:opacity-90 shadow-sm"
+                    className="h-14 bg-primary rounded-full items-center justify-center mt-6 active:opacity-90 shadow-sm"
                 >
                     {isLoading ? (
                         <ActivityIndicator color="white" />
@@ -212,17 +214,17 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
 
                  {/* Back to Login link if needed here, or handle in parent */}
                  {/* <TouchableOpacity onPress={onBack} className="items-center mt-4 mb-2">
-                     <Text className="text-text-secondary">Already have an account? <Text className="text-teal font-medium">Log in</Text></Text>
+                     <Text className="text-text-secondary">Already have an account? <Text className="text-primary font-medium">Log in</Text></Text>
                  </TouchableOpacity> */}
             </View>
 
             {/* Country Code Modal */}
             <Modal visible={countryModalVisible} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeCountryModal}>
-                <View style={{ flex: 1, backgroundColor: 'white', paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
+                <View style={{ flex: 1, backgroundColor: colors.card, paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12 }}>
-                        <Text style={{ fontSize: 17, fontWeight: '600', color: '#1B2C3F' }}>Select Country Code</Text>
+                        <Text style={{ fontSize: 17, fontWeight: '600', color: colors['text-primary'] }}>Select Country Code</Text>
                         <TouchableOpacity onPress={closeCountryModal} style={{ padding: 4 }}>
-                            <X size={24} color="#6C7074" />
+                            <X size={24} color={colors['text-secondary']} />
                         </TouchableOpacity>
                     </View>
                     <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
@@ -230,8 +232,8 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                             value={countrySearch}
                             onChangeText={setCountrySearch}
                             placeholder="Search country or code"
-                            placeholderTextColor="#9CA3AF"
-                            className="bg-white border border-gray-300 rounded-xl px-4 h-12 text-text-primary"
+                            placeholderTextColor={colors['text-muted']}
+                            className="bg-white border border-gray-300 rounded-2xl px-4 h-12 text-text-primary"
                         />
                     </View>
                     <FlatList
@@ -241,10 +243,10 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                         renderItem={({ item }) => (
                             <TouchableOpacity
                                 onPress={() => { handleSelectCountry(item.iso); closeCountryModal(); }}
-                                style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}
+                                style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}
                             >
-                                <Text style={{ color: '#1B2C3F', flex: 1 }}>{item.name}</Text>
-                                <Text style={{ color: '#6C7074' }}>{item.dialCode}</Text>
+                                <Text style={{ color: colors['text-primary'], flex: 1 }}>{item.name}</Text>
+                                <Text style={{ color: colors['text-secondary'] }}>{item.dialCode}</Text>
                             </TouchableOpacity>
                         )}
                     />
@@ -253,11 +255,11 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
 
             {/* Legal Document Modal */}
             <Modal visible={!!legalModalUrl} animationType="slide" presentationStyle="pageSheet">
-                <View style={{ flex: 1, backgroundColor: 'white', paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
-                        <Text style={{ fontSize: 17, fontWeight: '600', color: '#1B2C3F' }}>{legalModalTitle}</Text>
+                <View style={{ flex: 1, backgroundColor: colors.card, paddingTop: Platform.OS === 'ios' ? 56 : 16 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
+                        <Text style={{ fontSize: 17, fontWeight: '600', color: colors['text-primary'] }}>{legalModalTitle}</Text>
                         <TouchableOpacity onPress={() => setLegalModalUrl(null)} style={{ padding: 4 }}>
-                            <X size={24} color="#6C7074" />
+                            <X size={24} color={colors['text-secondary']} />
                         </TouchableOpacity>
                     </View>
                     {legalModalUrl && (
@@ -267,7 +269,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({ onSubmit, onBack, isLoad
                             startInLoadingState
                             renderLoading={() => (
                                 <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
-                                    <ActivityIndicator size="large" color="#70A263" />
+                                    <ActivityIndicator size="large" color={colors.primary} />
                                 </View>
                             )}
                         />

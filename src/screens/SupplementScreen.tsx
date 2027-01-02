@@ -1,7 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
 import { LogOut } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Linking, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Linking, TouchableOpacity, View } from 'react-native';
+import { Text } from '../components/AppText';
 import { ScreenWrapper } from '../components/ScreenWrapper';
 import { WEB_APP_URL } from '../config';
 import { Product, productService } from '../services/productService';
@@ -90,7 +91,7 @@ export const SupplementScreen = () => {
                     <Text className="text-text-primary font-bold text-xl mb-2">{item.name}</Text>
 
                     {item.description ? (
-                        <Text className="text-sm leading-5 mb-4 text-[#666666]" numberOfLines={3}>
+                        <Text className="text-sm leading-5 mb-4 text-text-secondary" numberOfLines={3}>
                             {item.description}
                         </Text>
                     ) : null}
@@ -103,7 +104,7 @@ export const SupplementScreen = () => {
                     </Text>
 
                     <TouchableOpacity
-                        className="bg-[#4FB5B0] py-4 rounded-xl items-center shadow-sm active:opacity-90"
+                        className="bg-primary py-4 rounded-full items-center shadow-sm active:opacity-90"
                         onPress={() => {
                             const productUrl = `${WEB_APP_URL}/${item.slug}`;
                             Linking.openURL(productUrl).catch((err: any) => console.error("Couldn't load page", err));
@@ -135,7 +136,7 @@ export const SupplementScreen = () => {
                         onPress={logout}
                         className="absolute right-6 top-4 z-10 p-2"
                     >
-                        <LogOut size={22} color="#EF4444" />
+                        <LogOut size={22} color={colors.error} />
                     </TouchableOpacity>
 
                     {/* Logo Area */}
@@ -145,7 +146,7 @@ export const SupplementScreen = () => {
                             className="w-8 h-8 mr-2"
                             resizeMode="contain"
                         />
-                        <Text className="text-[#2F2F2F] text-2xl font-bold tracking-widest">FLAHY</Text>
+                        <Text className="text-text-primary text-2xl font-bold tracking-widest">FLAHY</Text>
                     </View>
 
                     {/* Tagline */}

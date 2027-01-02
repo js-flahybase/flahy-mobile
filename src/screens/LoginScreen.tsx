@@ -2,21 +2,8 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ArrowLeft } from 'lucide-react-native';
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Dimensions,
-  Image,
-  ImageBackground,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Dimensions, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Text, TextInput } from '../components/AppText';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { CustomAlert } from '../components/CustomAlert';
 import { ScreenWrapper } from '../components/ScreenWrapper';
@@ -476,7 +463,7 @@ export const LoginScreen = () => {
                 <View className="gap-4">
                   <TouchableOpacity
                     onPress={() => setMode('login')}
-                    className="h-14 bg-[#2CAEA6] rounded-xl items-center justify-center active:opacity-90 shadow-sm"
+                    className="h-14 bg-primary rounded-full items-center justify-center active:opacity-90 shadow-sm"
                   >
                     <Text className="text-lg font-semibold text-white">
                       Log in
@@ -485,9 +472,9 @@ export const LoginScreen = () => {
 
                   <TouchableOpacity
                     onPress={() => setMode('signup')}
-                    className="h-14 bg-[#2CAEA6] rounded-xl items-center justify-center active:opacity-90 shadow-sm"
+                    className="h-14 bg-surface border border-surface-strong rounded-full items-center justify-center active:opacity-80"
                   >
-                    <Text className="text-lg font-semibold text-white">
+                    <Text className="text-lg font-semibold text-text-primary">
                       Sign Up
                     </Text>
                   </TouchableOpacity>
@@ -503,7 +490,7 @@ export const LoginScreen = () => {
                     {/*
                                         <View>
                                             <Text className="mb-2 font-medium text-text-primary">Phone Number</Text>
-                                            <View className={`flex-row border rounded-xl overflow-hidden h-14 bg-white items-center ${activeInput === 'phone' ? 'border-primary' : 'border-gray-300'}`}>
+                                            <View className={`flex-row border rounded-2xl overflow-hidden h-14 bg-white items-center ${activeInput === 'phone' ? 'border-primary' : 'border-gray-300'}`}>
                                                 <View className="flex-row gap-1 justify-center items-center px-4 h-full bg-gray-50 border-r border-gray-200">
                                                     <Text className="font-medium text-text-primary">+91</Text>
                                                     <Text className="text-[10px] text-text-secondary">▼</Text>
@@ -511,7 +498,7 @@ export const LoginScreen = () => {
                                                 <TextInput
                                                     style={{ flex: 1, paddingHorizontal: 16, color: colors['text-primary'], fontSize: 16, padding: 0 }}
                                                     placeholder="123456789"
-                                                    placeholderTextColor="#A0A0A0"
+                                                    placeholderTextColor={colors['text-muted']}
                                                     keyboardType="phone-pad"
                                                     returnKeyType="done"
                                                     value={phoneNumber}
@@ -539,7 +526,7 @@ export const LoginScreen = () => {
                         Email address
                       </Text>
                       <View
-                        className={`border rounded-xl overflow-hidden h-14 bg-white items-center flex-row ${
+                        className={`border rounded-2xl overflow-hidden h-14 bg-white items-center flex-row ${
                           email ? 'border-primary' : 'border-gray-300'
                         }`}
                       >
@@ -552,7 +539,7 @@ export const LoginScreen = () => {
                             padding: 0,
                           }}
                           placeholder="john.carter@gmail.com"
-                          placeholderTextColor="#A0A0A0"
+                          placeholderTextColor={colors['text-muted']}
                           keyboardType="email-address"
                           autoCapitalize="none"
                           returnKeyType="done"
@@ -655,7 +642,7 @@ export const LoginScreen = () => {
                 <TouchableOpacity
                   onPress={() => handleContinueLogin()}
                   disabled={isLoading}
-                  className="h-14 bg-[#2CAEA6] rounded-xl items-center justify-center mt-8 active:opacity-90"
+                  className="h-14 bg-primary rounded-full items-center justify-center mt-8 active:opacity-90"
                 >
                   {isLoading ? (
                     <ActivityIndicator color="white" />
@@ -690,20 +677,20 @@ const otpStyles = StyleSheet.create({
   box: {
     width: OTP_BOX_SIZE,
     height: OTP_BOX_SIZE,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#E5E7EB',
-    backgroundColor: 'white',
+    borderColor: colors.border,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxFocused: {
-    borderColor: colors.teal,
+    borderColor: colors.primary,
     borderWidth: 2,
   },
   boxFilled: {
     borderColor: colors.primary,
-    backgroundColor: colors['green-light'],
+    backgroundColor: colors['primary-soft'],
   },
   digit: {
     fontSize: Math.floor(OTP_BOX_SIZE * 0.45),
@@ -711,7 +698,7 @@ const otpStyles = StyleSheet.create({
     color: colors['text-primary'],
   },
   placeholder: {
-    color: '#D1D5DB',
+    color: colors['surface-strong'],
     fontWeight: '400',
   },
 });

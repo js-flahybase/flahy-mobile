@@ -1,3 +1,4 @@
+import notifee from '@notifee/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
@@ -31,6 +32,8 @@ export const useAuthStore = create<AuthState>()(
       setLastKnownContact: (contact) => set({ lastKnownContact: contact }),
       logout: () => {
         AsyncStorage.removeItem('flahy_ai_consent_accepted');
+        // Reminders belong to the signed-in account; don't leave them behind.
+        notifee.cancelAllNotifications().catch(() => {});
         set({
           token: null,
           user: null,
