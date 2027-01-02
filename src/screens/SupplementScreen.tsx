@@ -133,7 +133,7 @@ export const SupplementScreen = () => {
 
                     {/* Logout Button */}
                     <TouchableOpacity
-                        onPress={logout}
+                        onPress={() => logout()}
                         className="absolute right-6 top-4 z-10 p-2"
                     >
                         <LogOut size={22} color={colors.error} />

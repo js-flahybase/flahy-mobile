@@ -170,7 +170,7 @@ export const SettingsScreen = () => {
                         setIsLoading(true);
                         try {
                             await userService.deleteAccount(user?.id);
-                            logout();
+                            logout({ forgetChats: true });
                         } catch (error: any) {
                             console.error('Delete account failed', error);
                             showAlert('Error', error.response?.data?.message || 'Failed to delete account', 'error');
